@@ -1,0 +1,28 @@
+
+{
+  "rules": [
+    {
+      "id": "CS-AUTH-001",
+      "name": "Repeated Authentication Failures",
+      "description": "Detects repeated failed Windows authentication events for the same account.",
+      "category": "authentication",
+      "enabled": true,
+      "conditions": {
+        "event_type": "4625",
+        "minimum_occurrences": 5,
+        "time_window_seconds": 300,
+        "group_by": [
+          "agent.id",
+          "event.username"
+        ]
+      },
+      "severity": "high",
+      "risk_score": 75,
+      "mitre": {
+        "technique_id": "T1110",
+        "technique_name": "Brute Force",
+        "tactic": "Credential Access"
+      }
+    }
+  ]
+}

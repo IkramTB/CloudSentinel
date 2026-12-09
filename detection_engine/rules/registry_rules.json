@@ -1,0 +1,44 @@
+{
+  "rules": [
+    {
+      "id": "CS-FIM-001",
+      "name": "Registry Value Deletion",
+      "description": "Detects deletion of a Windows Registry value.",
+      "category": "registry_fim",
+      "enabled": true,
+      "conditions": {
+        "rule_id": "751",
+        "event_family": "fim",
+        "event_type": "registry_fim",
+        "event_action": "deleted"
+      },
+      "severity": "medium",
+      "risk_score": 50,
+      "mitre": {
+        "technique_id": "T1112",
+        "technique_name": "Modify Registry",
+        "tactic": "Defense Evasion"
+      }
+    },
+    {
+      "id": "CS-FIM-002",
+      "name": "Registry Integrity Modification",
+      "description": "Detects changes to Windows Registry integrity.",
+      "category": "registry_fim",
+      "enabled": true,
+      "conditions": {
+        "rule_id": "594",
+        "event_family": "fim",
+        "event_type": "registry_fim",
+        "event_action": "modified"
+      },
+      "severity": "medium",
+      "risk_score": 50,
+      "mitre": {
+        "technique_id": "T1112",
+        "technique_name": "Modify Registry",
+        "tactic": "Defense Evasion"
+      }
+    }
+  ]
+}

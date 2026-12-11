@@ -130,8 +130,10 @@ def initialize_database():
 
     if new_database:
         from app.services.ingestion_store import migrate_ingestion_schema
+        from app.services.security_schema import migrate_security_schema
 
         migrate_ingestion_schema(DATABASE_PATH)
+        migrate_security_schema(DATABASE_PATH)
 
 
 @contextmanager

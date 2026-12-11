@@ -8,6 +8,20 @@ from fastapi.testclient import TestClient
 import app.main as main_module
 import app.api.detections as detections_module
 import app.services.database as database
+from app.services import accounts
+
+
+@pytest.fixture
+def authenticated_api_client(temporary_api_database):
+    password = "isolated-test-passphrase"
+    with TestClient(main_module.app) as client:
+        accounts.create_account("test-admin", password, "admin", "fixture", bootstrap=True)
+        login = client.post("/api/auth/login", json={
+            "username": "test-admin", "password": password,
+        })
+        assert login.status_code == 200
+        client.headers["Authorization"] = "Bearer " + login.json()["access_token"]
+        yield client
 
 
 def with_sort_metadata(page):
@@ -68,14 +82,8 @@ def use_fake_indexer(monkeypatch):
     return FakeIndexerClient
 
 
-def test_get_detections(monkeypatch):
+def test_get_detections(monkeypatch, authenticated_api_client):
     """Vérifie la récupération des détections enregistrées."""
-
-    monkeypatch.setattr(
-        main_module,
-        "initialize_database",
-        lambda: None,
-    )
 
     expected = {
         "total": 1,
@@ -96,22 +104,22 @@ def test_get_detections(monkeypatch):
         lambda **kwargs: expected,
     )
 
-    with TestClient(main_module.app) as client:
-        response = client.get("/api/detections/")
+    client = authenticated_api_client
+    response = client.get("/api/detections/")
 
     assert response.status_code == 200
     assert response.json() == expected
 
 
-def test_run_detection_with_fake_indexer(monkeypatch, temporary_api_database):
+def test_run_detection_with_fake_indexer(monkeypatch, authenticated_api_client):
     """Vérifie l'exécution complète du moteur de détection."""
 
     fake_client = use_fake_indexer(monkeypatch)
 
-    with TestClient(main_module.app) as client:
-        response = client.post(
-            "/api/detections/run?size=10"
-        )
+    client = authenticated_api_client
+    response = client.post(
+        "/api/detections/run?size=10"
+    )
 
     assert response.status_code == 200
 
@@ -131,14 +139,14 @@ def test_run_detection_with_fake_indexer(monkeypatch, temporary_api_database):
     assert fake_client.instances[0].closed is True
 
 
-def test_run_detection_idempotency_response(monkeypatch, temporary_api_database):
+def test_run_detection_idempotency_response(monkeypatch, authenticated_api_client):
     """Vérifie que les événements dupliqués ne sont pas persistés."""
 
     use_fake_indexer(monkeypatch)
 
-    with TestClient(main_module.app) as client:
-        first = client.post("/api/detections/run")
-        second = client.post("/api/detections/run")
+    client = authenticated_api_client
+    first = client.post("/api/detections/run")
+    second = client.post("/api/detections/run")
 
     assert first.status_code == 200
     assert second.status_code == 200
@@ -153,7 +161,7 @@ def test_run_detection_idempotency_response(monkeypatch, temporary_api_database)
     assert stored["items"][0]["occurrence_count"] == 1
 
 
-def test_indexer_connection_error_returns_502(monkeypatch, temporary_api_database):
+def test_indexer_connection_error_returns_502(monkeypatch, authenticated_api_client):
     """Vérifie la gestion d'une erreur de connexion à l'Indexer."""
 
     class FailingIndexerClient:
@@ -176,8 +184,8 @@ def test_indexer_connection_error_returns_502(monkeypatch, temporary_api_databas
         FailingIndexerClient,
     )
 
-    with TestClient(main_module.app) as client:
-        response = client.post("/api/detections/run")
+    client = authenticated_api_client
+    response = client.post("/api/detections/run")
 
     assert response.status_code == 502
 
@@ -189,7 +197,7 @@ def test_indexer_connection_error_returns_502(monkeypatch, temporary_api_databas
     assert FailingIndexerClient.closed is True
 
 def test_persistent_correlation_across_two_api_runs(
-    temporary_api_database,
+    authenticated_api_client,
     monkeypatch,
 ):
     """
@@ -253,55 +261,55 @@ def test_persistent_correlation_across_two_api_runs(
         FakeIndexerClient,
     )
 
-    with TestClient(main_module.app) as client:
+    client = authenticated_api_client
 
-        first_response = client.post(
-            "/api/detections/run?size=10"
-        )
+    first_response = client.post(
+        "/api/detections/run?size=10"
+    )
 
-        assert first_response.status_code == 200
+    assert first_response.status_code == 200
 
-        first_data = first_response.json()
+    first_data = first_response.json()
 
-        # Premier appel : 3 événements.
-        assert first_data["candidate_events"] == 3
-        assert first_data["pending_events_saved"] == 3
-        assert first_data["pending_events_available"] == 3
-        assert first_data["detections_generated"] == 0
+    # Premier appel : 3 événements.
+    assert first_data["candidate_events"] == 3
+    assert first_data["pending_events_saved"] == 3
+    assert first_data["pending_events_available"] == 3
+    assert first_data["detections_generated"] == 0
 
-        assert len(
-            database.list_pending_correlation_events()
-        ) == 3
+    assert len(
+        database.list_pending_correlation_events()
+    ) == 3
 
-        second_response = client.post(
-            "/api/detections/run?size=10"
-        )
+    second_response = client.post(
+        "/api/detections/run?size=10"
+    )
 
-        assert second_response.status_code == 200
+    assert second_response.status_code == 200
 
-        second_data = second_response.json()
+    second_data = second_response.json()
 
-        # Deuxième appel : 2 nouveaux événements.
-        assert second_data["candidate_events"] == 2
-        assert second_data["pending_events_saved"] == 2
+    # Deuxième appel : 2 nouveaux événements.
+    assert second_data["candidate_events"] == 2
+    assert second_data["pending_events_saved"] == 2
 
-        # Les 5 événements sont disponibles pour corrélation.
-        assert second_data["pending_events_available"] == 5
+    # Les 5 événements sont disponibles pour corrélation.
+    assert second_data["pending_events_available"] == 5
 
-        # Le moteur réel détecte le brute force.
-        assert second_data["detections_generated"] == 1
-        assert second_data["detections_persisted"] == 1
+    # Le moteur réel détecte le brute force.
+    assert second_data["detections_generated"] == 1
+    assert second_data["detections_persisted"] == 1
 
-        assert second_data["correlation_events_consumed"] == 5
+    assert second_data["correlation_events_consumed"] == 5
 
-        # Vérification du résultat de corrélation.
-        detection = second_data["detections"][0]
+    # Vérification du résultat de corrélation.
+    detection = second_data["detections"][0]
 
-        assert detection["rule_id"] == "CS-AUTH-001"
-        assert detection["occurrence_count"] == 5
-        assert detection["username"] == "admin"
-        assert len(set(detection["source_event_ids"])) == 5
-        assert detection["risk_score"] == 79.5
+    assert detection["rule_id"] == "CS-AUTH-001"
+    assert detection["occurrence_count"] == 5
+    assert detection["username"] == "admin"
+    assert len(set(detection["source_event_ids"])) == 5
+    assert detection["risk_score"] == 79.5
 
     # ---------------------------------------------------------
     # 9. VÉRIFICATION DE LA BASE DE DONNÉES

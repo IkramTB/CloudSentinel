@@ -67,7 +67,7 @@ def migrate_ingestion_schema(path: Path) -> None:
 def open_scan(now: datetime, overlap_seconds: int) -> Scan:
     """Ouvre ou reprend un balayage avec une borne supérieure stable."""
     with ingestion_transaction() as connection:
-        if connection.execute("PRAGMA user_version").fetchone()[0] != 2:
+        if connection.execute("PRAGMA user_version").fetchone()[0] not in (2, 3):
             raise IngestionNotReady("Migration SQLite v2 requise.")
         row = connection.execute(
             "SELECT * FROM wazuh_ingestion_scan WHERE id = 1"

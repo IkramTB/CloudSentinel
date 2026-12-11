@@ -1,18 +1,15 @@
 import httpx
 
-from app.core.config import (
-    WAZUH_API_URL,
-    WAZUH_API_USER,
-    WAZUH_API_PASSWORD,
-    WAZUH_API_VERIFY_SSL,
-)
+from app.core.config import wazuh_endpoint
 
 
 class WazuhClient:
     def __init__(self):
+        url, self.auth, verify = wazuh_endpoint("WAZUH_API")
         self.client = httpx.AsyncClient(
-            base_url=WAZUH_API_URL,
-            verify=WAZUH_API_VERIFY_SSL,
+            base_url=url,
+            verify=verify,
+            trust_env=False,
             timeout=20.0,
         )
         self.token = None
@@ -21,7 +18,7 @@ class WazuhClient:
         response = await self.client.post(
             "/security/user/authenticate",
             params={"raw": "true"},
-            auth=(WAZUH_API_USER, WAZUH_API_PASSWORD),
+            auth=self.auth,
         )
 
         response.raise_for_status()

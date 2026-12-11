@@ -1,21 +1,8 @@
 
-import os
-from pathlib import Path
 from typing import Any, AsyncIterator
 
 import httpx
-from dotenv import load_dotenv
-
-
-ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
-load_dotenv(ENV_FILE)
-
-INDEXER_URL = os.getenv("WAZUH_INDEXER_URL", "").rstrip("/")
-INDEXER_USER = os.getenv("WAZUH_INDEXER_USER", "")
-INDEXER_PASSWORD = os.getenv("WAZUH_INDEXER_PASSWORD", "")
-INDEXER_VERIFY_SSL = (
-    os.getenv("WAZUH_INDEXER_VERIFY_SSL", "false").lower() == "true"
-)
+from app.core.config import wazuh_endpoint
 
 
 class IndexerClient:
@@ -24,13 +11,12 @@ class IndexerClient:
     SEARCH_ENDPOINT = "/wazuh-alerts-*/_search"
 
     def __init__(self):
-        if not INDEXER_URL or not INDEXER_USER or not INDEXER_PASSWORD:
-            raise ValueError("Configuration Wazuh Indexer incomplète.")
-
+        url, auth, verify = wazuh_endpoint("WAZUH_INDEXER")
         self.client = httpx.AsyncClient(
-            base_url=INDEXER_URL,
-            auth=(INDEXER_USER, INDEXER_PASSWORD),
-            verify=INDEXER_VERIFY_SSL,
+            base_url=url,
+            auth=auth,
+            verify=verify,
+            trust_env=False,
             timeout=30.0,
         )
 

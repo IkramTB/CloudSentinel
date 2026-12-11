@@ -80,7 +80,7 @@ class Readiness:
         try:
             with database.get_connection() as connection:
                 version = connection.execute("PRAGMA user_version").fetchone()[0]
-                if version not in (3, 4) or not connection.execute("""
+                if version not in (3, 4, 5) or not connection.execute("""
                     SELECT 1 FROM security_users WHERE role='admin' AND active=1 LIMIT 1
                 """).fetchone():
                     return False

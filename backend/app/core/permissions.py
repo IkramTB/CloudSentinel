@@ -11,7 +11,7 @@ from app.services import accounts
 
 ROLE_PERMISSIONS = {
     "admin": frozenset({"read", "alerts", "operations", "ingest", "users", "audit", "retention",
-                        "cloud_read", "cloud_write"}),
+                        "cloud_read", "cloud_write", "cloud_calibrate"}),
     "analyst": frozenset({"read", "alerts", "operations", "ingest", "cloud_read", "cloud_write"}),
     "observer": frozenset({"read"}),
 }

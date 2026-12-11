@@ -10,8 +10,9 @@ from app.services import accounts
 
 
 ROLE_PERMISSIONS = {
-    "admin": frozenset({"read", "alerts", "operations", "ingest", "users", "audit", "retention"}),
-    "analyst": frozenset({"read", "alerts", "operations", "ingest"}),
+    "admin": frozenset({"read", "alerts", "operations", "ingest", "users", "audit", "retention",
+                        "cloud_read", "cloud_write"}),
+    "analyst": frozenset({"read", "alerts", "operations", "ingest", "cloud_read", "cloud_write"}),
     "observer": frozenset({"read"}),
 }
 bearer = HTTPBearer(auto_error=False)

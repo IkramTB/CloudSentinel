@@ -34,7 +34,7 @@ PUBLIC_USER = "id, username, role, active, created_at, updated_at, last_login_at
 def security_connection(write: bool = False):
     try:
         with database.get_connection() as connection:
-            if connection.execute("PRAGMA user_version").fetchone()[0] != 3:
+            if connection.execute("PRAGMA user_version").fetchone()[0] not in (3, 4):
                 raise SecurityUnavailable
             if write:
                 connection.execute("BEGIN IMMEDIATE")

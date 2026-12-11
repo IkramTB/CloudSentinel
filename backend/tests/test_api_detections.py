@@ -1,4 +1,6 @@
 
+from datetime import datetime
+
 import httpx
 import pytest
 from fastapi.testclient import TestClient
@@ -6,6 +8,16 @@ from fastapi.testclient import TestClient
 import app.main as main_module
 import app.api.detections as detections_module
 import app.services.database as database
+
+
+def with_sort_metadata(page):
+    for hit in page["hits"]["hits"]:
+        source = hit["_source"]
+        timestamp = source.get("@timestamp") or source["timestamp"]
+        hit["_index"] = "wazuh-alerts-test"
+        hit["sort"] = [int(datetime.fromisoformat(timestamp).timestamp() * 1000),
+                       hit["_id"], hit["_index"]]
+    return page
 
 
 @pytest.fixture
@@ -25,9 +37,9 @@ def use_fake_indexer(monkeypatch):
             self.closed = False
             self.__class__.instances.append(self)
 
-        async def iter_alert_pages(self, page_size=100):
+        async def fetch_ingestion_page(self, **kwargs):
             """Simule la récupération d'une page d'alertes Wazuh."""
-            yield {
+            return with_sort_metadata({
                 "hits": {
                     "total": {"value": 1},
                     "hits": [
@@ -47,7 +59,7 @@ def use_fake_indexer(monkeypatch):
                         }
                     ],
                 }
-            }
+            })
 
         async def close(self):
             self.closed = True
@@ -133,14 +145,15 @@ def test_run_detection_idempotency_response(monkeypatch, temporary_api_database)
 
     assert first.json()["detections_persisted"] == 1
     assert second.json()["detections_persisted"] == 0
-    assert second.json()["persistence_results"][0]["reason"] == "duplicate_events"
+    assert second.json()["events_already_processed"] == 1
+    assert second.json()["persistence_results"] == []
 
     stored = database.list_detections()
     assert stored["total"] == 1
     assert stored["items"][0]["occurrence_count"] == 1
 
 
-def test_indexer_connection_error_returns_502(monkeypatch):
+def test_indexer_connection_error_returns_502(monkeypatch, temporary_api_database):
     """Vérifie la gestion d'une erreur de connexion à l'Indexer."""
 
     class FailingIndexerClient:
@@ -149,20 +162,13 @@ def test_indexer_connection_error_returns_502(monkeypatch):
         def __init__(self):
             self.__class__.closed = False
 
-        async def iter_alert_pages(self, page_size=100):
+        async def fetch_ingestion_page(self, **kwargs):
             raise httpx.ConnectError(
                 "Synthetic connection error"
             )
-            yield {}
 
         async def close(self):
             self.__class__.closed = True
-
-    monkeypatch.setattr(
-        main_module,
-        "initialize_database",
-        lambda: None,
-    )
 
     monkeypatch.setattr(
         detections_module,
@@ -192,34 +198,23 @@ def test_persistent_correlation_across_two_api_runs(
     Le moteur réel doit détecter les 5 échecs de connexion.
     """
 
-    # ---------------------------------------------------------
-    # 2. PRÉPARATION DES DEUX LOTS D'ÉVÉNEMENTS
-    # ---------------------------------------------------------
-
-    batches = [
-        [
-            {
-                "_id": f"event-{i:03d}",
-                "_source": {
-                    "timestamp": (
-                        f"2026-12-09T10:0{i}:00+00:00"
-                    ),
+    alerts = [
+        {
+            "_id": f"event-{ordinal:03d}",
+            "_source": {
+                "@timestamp": f"2026-12-09T10:0{ordinal}:00+00:00",
+                "agent": {"id": "001", "name": "Windows-Test-Agent"},
+                "data": {
+                    "win": {
+                        "system": {"eventID": "4625"},
+                        "eventdata": {"targetUserName": "admin"},
+                    }
                 },
-            }
-            for i in range(3)
-        ],
-        [
-            {
-                "_id": f"event-{i:03d}",
-                "_source": {
-                    "timestamp": (
-                        f"2026-12-09T10:0{i}:00+00:00"
-                    ),
-                },
-            }
-            for i in range(3, 5)
-        ],
+            },
+        }
+        for ordinal in range(5)
     ]
+    batches = [alerts[:3], alerts[3:]]
 
     # ---------------------------------------------------------
     # 3. FAUX INDEXER : 3 ÉVÉNEMENTS PUIS 2 ÉVÉNEMENTS
@@ -239,15 +234,15 @@ def test_persistent_correlation_across_two_api_runs(
             self.__class__.batch_index += 1
             self.__class__.instances.append(self)
 
-        async def iter_alert_pages(self, page_size=100):
-            yield {
+        async def fetch_ingestion_page(self, **kwargs):
+            return with_sort_metadata({
                 "hits": {
                     "total": {
                         "value": len(self.batch)
                     },
                     "hits": self.batch,
                 }
-            }
+            })
 
         async def close(self):
             self.closed = True
@@ -257,89 +252,6 @@ def test_persistent_correlation_across_two_api_runs(
         "IndexerClient",
         FakeIndexerClient,
     )
-
-    # ---------------------------------------------------------
-    # 4. FAUX MOTEUR DE RÈGLES
-    # ---------------------------------------------------------
-
-    class FakeRuleEngine:
-        def evaluate_event(self, event):
-            return [
-                {
-                    "rule_id": "CS-AUTH-001",
-                    "rule_name": "Repeated Authentication Failures",
-                    "category": "authentication",
-                    "severity": "high",
-                    "status": "correlation_required",
-                    "message": "Authentication failure candidate",
-                    "mitre": [],
-                    "risk_score": 75,
-                }
-            ]
-
-    monkeypatch.setattr(
-        detections_module,
-        "RuleEngine",
-        FakeRuleEngine,
-    )
-
-    # ---------------------------------------------------------
-    # 5. CONSERVATION DU VRAI MOTEUR DE CORRÉLATION
-    # ---------------------------------------------------------
-
-    # Ne pas remplacer CorrelationEngine :
-    # on veut tester son véritable algorithme.
-
-    # ---------------------------------------------------------
-    # 6. SIMULATION DE LA NORMALISATION
-    # ---------------------------------------------------------
-
-    def fake_normalize_alert(alert):
-        return {
-            "timestamp": alert["_source"]["timestamp"],
-            "agent": {
-                "id": "001",
-                "name": "Windows-Test-Agent",
-            },
-            "event": {
-                "event_type": "4625",
-                "username": "admin",
-            },
-        }
-
-    monkeypatch.setattr(
-        detections_module,
-        "normalize_alert",
-        fake_normalize_alert,
-    )
-
-    # ---------------------------------------------------------
-    # 7. FAUX CALCULATEUR DE RISQUE
-    # ---------------------------------------------------------
-
-    class FakeRiskScorer:
-        FORMULA_VERSION = "integration-test"
-
-        def score(
-            self,
-            detection,
-            anomaly_score=0.0,
-            asset_criticality="unknown",
-        ):
-            return {
-                "risk_score": 85,
-                "risk_level": "high",
-            }
-
-    monkeypatch.setattr(
-        detections_module,
-        "RiskScorer",
-        FakeRiskScorer,
-    )
-
-    # ---------------------------------------------------------
-    # 8. PREMIER ET DEUXIÈME APPEL API
-    # ---------------------------------------------------------
 
     with TestClient(main_module.app) as client:
 
@@ -388,6 +300,8 @@ def test_persistent_correlation_across_two_api_runs(
         assert detection["rule_id"] == "CS-AUTH-001"
         assert detection["occurrence_count"] == 5
         assert detection["username"] == "admin"
+        assert len(set(detection["source_event_ids"])) == 5
+        assert detection["risk_score"] == 79.5
 
     # ---------------------------------------------------------
     # 9. VÉRIFICATION DE LA BASE DE DONNÉES

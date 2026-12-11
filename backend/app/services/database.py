@@ -2,15 +2,20 @@
 import sqlite3
 from pathlib import Path
 from contextlib import contextmanager
+from contextvars import ContextVar
 
 # Chemin de la base de données
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 DATABASE_DIR = PROJECT_ROOT / "database"
 DATABASE_PATH = DATABASE_DIR / "cloudsentinel.db"
+_ingestion_connection: ContextVar[sqlite3.Connection | None] = ContextVar(
+    "ingestion_connection", default=None
+)
 
 
 def initialize_database():
     """Crée le dossier et les tables si nécessaire."""
+    new_database = not DATABASE_PATH.exists()
     DATABASE_DIR.mkdir(parents=True, exist_ok=True)
 
     with get_connection() as connection:
@@ -90,47 +95,6 @@ def initialize_database():
             ON ingestion_events(event_timestamp)
         """)
 
-        # Registre global des événements récupérés depuis Wazuh.
-        connection.execute("""
-            CREATE TABLE IF NOT EXISTS ingestion_events (
-                source_event_id TEXT PRIMARY KEY,
-                event_timestamp TEXT NOT NULL,
-                status TEXT NOT NULL DEFAULT 'processing'
-                    CHECK (status IN ('processing', 'processed', 'failed')),
-                attempt_count INTEGER NOT NULL DEFAULT 0,
-                first_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                last_attempt_at TEXT,
-                processed_at TEXT,
-                error_message TEXT
-            )
-        """)
-
-        # Point de progression de l'ingestion.
-        connection.execute("""
-            CREATE TABLE IF NOT EXISTS ingestion_checkpoint (
-                id INTEGER PRIMARY KEY CHECK (id = 1),
-                last_event_timestamp TEXT,
-                last_event_id TEXT,
-                last_success_at TEXT,
-                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-        """)
-
-        connection.execute("""
-            INSERT OR IGNORE INTO ingestion_checkpoint (id)
-            VALUES (1)
-        """)
-
-        connection.execute("""
-            CREATE INDEX IF NOT EXISTS idx_ingestion_events_status
-            ON ingestion_events(status)
-        """)
-
-        connection.execute("""
-            CREATE INDEX IF NOT EXISTS idx_ingestion_events_timestamp
-            ON ingestion_events(event_timestamp)
-        """)
-
         connection.execute("""
             CREATE TABLE IF NOT EXISTS pending_correlation_events (
                 source_event_id TEXT PRIMARY KEY,
@@ -163,9 +127,33 @@ def initialize_database():
         """)
 
         connection.commit()
+
+    if new_database:
+        from app.services.ingestion_store import migrate_ingestion_schema
+
+        migrate_ingestion_schema(DATABASE_PATH)
+
+
+@contextmanager
+def ingestion_transaction():
+    """Partage une transaction courte entre les opérations métier d'une page."""
+    with get_connection() as connection:
+        connection.execute("BEGIN IMMEDIATE")
+        token = _ingestion_connection.set(connection)
+        try:
+            yield connection
+        finally:
+            _ingestion_connection.reset(token)
+
+
 @contextmanager
 def get_connection():
     """Fournit une connexion SQLite avec fermeture automatique."""
+    current = _ingestion_connection.get()
+    if current is not None:
+        yield current
+        return
+
     connection = sqlite3.connect(DATABASE_PATH)
     connection.row_factory = sqlite3.Row
 
@@ -546,6 +534,8 @@ def claim_ingestion_event(
 def complete_ingestion_event(
     source_event_id: str,
     event_timestamp: str,
+    *,
+    rejection_reason: str | None = None,
 ) -> None:
     """Termine un événement réservé et avance le checkpoint atomiquement."""
     if not source_event_id:
@@ -559,18 +549,21 @@ def complete_ingestion_event(
             UPDATE ingestion_events
             SET status = 'processed',
                 processed_at = CURRENT_TIMESTAMP,
-                error_message = NULL,
+                error_message = ?,
                 event_timestamp = ?
             WHERE source_event_id = ?
               AND status = 'processing'
             """,
-            (event_timestamp, source_event_id),
+            (rejection_reason, event_timestamp, source_event_id),
         )
 
         if cursor.rowcount != 1:
             raise ValueError(
                 "Événement absent ou non réservé pour traitement."
             )
+
+        if rejection_reason is not None:
+            return
 
         connection.execute(
             """
@@ -706,6 +699,10 @@ def save_pending_correlation_event(event: dict) -> bool:
 def list_pending_correlation_events(
     agent_id: str | None = None,
     username: str | None = None,
+    *,
+    from_timestamp: str | None = None,
+    to_timestamp: str | None = None,
+    limit: int | None = None,
 ) -> list[dict]:
     """Retourne les événements encore disponibles pour corrélation."""
     query = """
@@ -723,7 +720,15 @@ def list_pending_correlation_events(
         query += " AND username = ?"
         params.append(str(username))
 
+    if from_timestamp is not None and to_timestamp is not None:
+        query += """ AND julianday(event_timestamp)
+                     BETWEEN julianday(?) AND julianday(?) """
+        params.extend((from_timestamp, to_timestamp))
+
     query += " ORDER BY event_timestamp ASC, source_event_id ASC"
+    if limit is not None:
+        query += " LIMIT ?"
+        params.append(limit)
 
     with get_connection() as connection:
         rows = connection.execute(query, params).fetchall()

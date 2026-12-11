@@ -66,6 +66,37 @@ class IndexerClient:
         """Compatibilité avec les anciens appels : retourne une seule page."""
         return await self._search(size=size)
 
+    async def fetch_ingestion_page(
+        self, *, size: int, lower: str | None, upper: str,
+        cursor: list[Any] | None,
+    ) -> dict:
+        """Récupère une page croissante dans un balayage borné dans le temps."""
+        if not 1 <= size <= 100:
+            raise ValueError("La taille doit être comprise entre 1 et 100.")
+        time_range = {"lte": upper}
+        if lower is not None:
+            time_range["gte"] = lower
+        query = {
+            "size": size,
+            "sort": [
+                {"@timestamp": {"order": "asc", "missing": "_first"}},
+                {"_id": {"order": "asc"}},
+                {"_index": {"order": "asc"}},
+            ],
+            "query": {"bool": {"should": [
+                {"range": {"@timestamp": time_range}},
+                {"bool": {"must_not": {"exists": {"field": "@timestamp"}}}},
+            ], "minimum_should_match": 1}},
+        }
+        if cursor is not None:
+            query["search_after"] = cursor
+        response = await self.client.post(self.SEARCH_ENDPOINT, json=query)
+        response.raise_for_status()
+        try:
+            return response.json()
+        except ValueError:
+            raise httpx.DecodingError("Réponse JSON Indexer invalide.") from None
+
     async def iter_alert_pages(
         self,
         page_size: int = 100,

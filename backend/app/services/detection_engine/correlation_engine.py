@@ -26,15 +26,24 @@ class CorrelationEngine:
 
     @staticmethod
     def _parse_timestamp(value: str) -> datetime:
-        timestamp = datetime.fromisoformat(
-            value.replace("Z", "+00:00")
-        )
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("Timestamp absent ou invalide.")
+
+        try:
+            timestamp = datetime.fromisoformat(
+                value.replace("Z", "+00:00")
+            )
+        except ValueError as exc:
+            raise ValueError(
+                f"Timestamp invalide : {value}"
+            ) from exc
 
         if timestamp.tzinfo is None:
-            timestamp = timestamp.replace(tzinfo=timezone.utc)
+            raise ValueError(
+                "Le timestamp doit contenir un fuseau horaire."
+            )
 
-        return timestamp
-
+        return timestamp.astimezone(timezone.utc)
     def correlate_events(
         self,
         events: list[dict[str, Any]]

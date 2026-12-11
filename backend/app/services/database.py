@@ -132,6 +132,27 @@ def initialize_database():
         """)
 
         connection.execute("""
+            CREATE TABLE IF NOT EXISTS pending_correlation_events (
+                source_event_id TEXT PRIMARY KEY,
+                agent_id TEXT NOT NULL,
+                username TEXT NOT NULL,
+                event_timestamp TEXT NOT NULL,
+                payload_json TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending'
+                    CHECK (status IN ('pending', 'consumed')),
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                consumed_at TEXT
+            )
+        """)
+
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_pending_correlation_lookup
+            ON pending_correlation_events(
+                status, agent_id, username, event_timestamp
+            )
+        """)
+
+        connection.execute("""
             CREATE INDEX IF NOT EXISTS idx_detections_status
             ON detections(status)
         """)
@@ -160,6 +181,26 @@ def get_connection():
 
 import json
 from datetime import datetime, timezone
+
+
+def normalize_utc_timestamp(value: str) -> str:
+    """Valide un timestamp ISO avec fuseau et le convertit en UTC."""
+    if not value:
+        raise ValueError("Timestamp obligatoire.")
+
+    try:
+        parsed = datetime.fromisoformat(
+            str(value).replace("Z", "+00:00")
+        )
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"Timestamp invalide : {value}") from exc
+
+    if parsed.tzinfo is None:
+        raise ValueError(
+            "Timestamp invalide : fuseau horaire absent."
+        )
+
+    return parsed.astimezone(timezone.utc).isoformat()
 
 
 
@@ -214,7 +255,7 @@ def save_detection(
 
     # Retirer les événements sans timestamp fiable.
     events_by_id = {
-        event_id: timestamp
+        event_id: normalize_utc_timestamp(timestamp)
         for event_id, timestamp in events_by_id.items()
         if timestamp
     }
@@ -394,33 +435,26 @@ def claim_ingestion_event(
     event_timestamp: str,
     retry_after_seconds: int = 300,
 ) -> dict:
-    """
-    Réserve un événement pour traitement.
-    Les événements traités ne sont jamais réclamés à nouveau.
-    Les traitements abandonnés peuvent être repris après expiration.
-    """
-    if not source_event_id or not event_timestamp:
-        raise ValueError("L'identifiant et le timestamp sont obligatoires.")
-
+    """Réserve un événement, avec reprise des traitements abandonnés."""
+    if not source_event_id:
+        raise ValueError("L'identifiant est obligatoire.")
     if retry_after_seconds < 0:
         raise ValueError("Le délai de reprise ne peut pas être négatif.")
+
+    event_timestamp = normalize_utc_timestamp(event_timestamp)
 
     with get_connection() as connection:
         cursor = connection.execute(
             """
             INSERT OR IGNORE INTO ingestion_events (
-                source_event_id,
-                event_timestamp,
-                status,
-                attempt_count,
-                last_attempt_at
+                source_event_id, event_timestamp, status,
+                attempt_count, last_attempt_at
             )
             VALUES (?, ?, 'processing', 1, CURRENT_TIMESTAMP)
             """,
             (source_event_id, event_timestamp),
         )
 
-        # Un nouvel événement vient d'être inséré.
         if cursor.rowcount == 1:
             return {
                 "claimed": True,
@@ -438,7 +472,7 @@ def claim_ingestion_event(
         ).fetchone()
 
         if event is None:
-            raise RuntimeError("Événement introuvable après insertion.")
+            raise RuntimeError("Événement introuvable.")
 
         if event["status"] == "processed":
             return {
@@ -509,17 +543,15 @@ def claim_ingestion_event(
             "attempt_count": refreshed["attempt_count"],
         }
 
-
 def complete_ingestion_event(
     source_event_id: str,
     event_timestamp: str,
 ) -> None:
-    """
-    Marque un événement comme traité et avance le checkpoint
-    dans la même transaction SQLite.
-    """
-    if not source_event_id or not event_timestamp:
-        raise ValueError("L'identifiant et le timestamp sont obligatoires.")
+    """Termine un événement réservé et avance le checkpoint atomiquement."""
+    if not source_event_id:
+        raise ValueError("L'identifiant est obligatoire.")
+
+    event_timestamp = normalize_utc_timestamp(event_timestamp)
 
     with get_connection() as connection:
         cursor = connection.execute(
@@ -530,12 +562,15 @@ def complete_ingestion_event(
                 error_message = NULL,
                 event_timestamp = ?
             WHERE source_event_id = ?
+              AND status = 'processing'
             """,
             (event_timestamp, source_event_id),
         )
 
         if cursor.rowcount != 1:
-            raise ValueError("Événement absent du registre d'ingestion.")
+            raise ValueError(
+                "Événement absent ou non réservé pour traitement."
+            )
 
         connection.execute(
             """
@@ -562,7 +597,6 @@ def complete_ingestion_event(
                 source_event_id,
             ),
         )
-
 
 def fail_ingestion_event(
     source_event_id: str,
@@ -603,3 +637,121 @@ def get_ingestion_checkpoint() -> dict:
         ).fetchone()
 
     return dict(row) if row else {}
+
+
+def save_pending_correlation_event(event: dict) -> bool:
+    """
+    Persiste un événement en attente de corrélation,
+    sans enregistrer de doublon.
+    """
+
+    if not isinstance(event, dict):
+        raise ValueError("L'événement doit être un dictionnaire.")
+
+    agent = event.get("agent")
+    event_data = event.get("event")
+
+    agent_id = (
+        agent.get("id")
+        if isinstance(agent, dict)
+        else None
+    )
+
+    username = (
+        event_data.get("username")
+        if isinstance(event_data, dict)
+        else None
+    )
+
+    source_event_id = event.get("source_event_id")
+
+    if not source_event_id or not agent_id or not username:
+        raise ValueError(
+            "ID source, agent et utilisateur sont obligatoires "
+            "pour une corrélation persistante."
+        )
+
+    timestamp = normalize_utc_timestamp(
+        event.get("timestamp")
+    )
+
+    payload = json.dumps(
+        event,
+        ensure_ascii=False,
+    )
+
+    with get_connection() as connection:
+        cursor = connection.execute(
+            """
+            INSERT OR IGNORE INTO pending_correlation_events (
+                source_event_id,
+                agent_id,
+                username,
+                event_timestamp,
+                payload_json
+            )
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                str(source_event_id),
+                str(agent_id),
+                str(username),
+                timestamp,
+                payload,
+            ),
+        )
+
+        return cursor.rowcount == 1
+
+def list_pending_correlation_events(
+    agent_id: str | None = None,
+    username: str | None = None,
+) -> list[dict]:
+    """Retourne les événements encore disponibles pour corrélation."""
+    query = """
+        SELECT payload_json
+        FROM pending_correlation_events
+        WHERE status = 'pending'
+    """
+    params = []
+
+    if agent_id is not None:
+        query += " AND agent_id = ?"
+        params.append(str(agent_id))
+
+    if username is not None:
+        query += " AND username = ?"
+        params.append(str(username))
+
+    query += " ORDER BY event_timestamp ASC, source_event_id ASC"
+
+    with get_connection() as connection:
+        rows = connection.execute(query, params).fetchall()
+
+    return [json.loads(row["payload_json"]) for row in rows]
+
+
+def mark_correlation_events_consumed(
+    source_event_ids: list[str],
+) -> int:
+    """Marque comme consommés les événements d'une corrélation persistée."""
+    ids = list(dict.fromkeys(
+        str(item) for item in source_event_ids if item
+    ))
+    if not ids:
+        return 0
+
+    placeholders = ",".join("?" for _ in ids)
+
+    with get_connection() as connection:
+        cursor = connection.execute(
+            f"""
+            UPDATE pending_correlation_events
+            SET status = 'consumed',
+                consumed_at = CURRENT_TIMESTAMP
+            WHERE status = 'pending'
+              AND source_event_id IN ({placeholders})
+            """,
+            ids,
+        )
+        return cursor.rowcount

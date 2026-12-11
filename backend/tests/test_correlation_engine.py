@@ -62,3 +62,42 @@ def test_ignore_other_event_types():
     detections = engine.correlate_events(events)
 
     assert len(detections) == 0
+def test_reject_timestamp_without_timezone():
+    engine = CorrelationEngine()
+
+    try:
+        engine._parse_timestamp("2026-12-09T10:00:00")
+        assert False, "Un timestamp sans fuseau doit être refusé."
+    except ValueError as exc:
+        assert "fuseau horaire" in str(exc)
+
+
+def test_accept_utc_timestamp():
+    engine = CorrelationEngine()
+
+    result = engine._parse_timestamp(
+        "2026-12-09T10:00:00Z"
+    )
+
+    assert result.tzinfo == timezone.utc
+
+
+def test_convert_timestamp_to_utc():
+    engine = CorrelationEngine()
+
+    result = engine._parse_timestamp(
+        "2026-12-09T11:00:00+01:00"
+    )
+
+    assert result.hour == 10
+    assert result.tzinfo == timezone.utc
+
+
+def test_reject_invalid_timestamp():
+    engine = CorrelationEngine()
+
+    try:
+        engine._parse_timestamp("invalid-timestamp")
+        assert False, "Un timestamp invalide doit être refusé."
+    except ValueError:
+        pass

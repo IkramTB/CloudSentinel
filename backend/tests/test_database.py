@@ -195,3 +195,111 @@ def test_failed_event_does_not_advance_checkpoint(temporary_database):
 
     assert checkpoint["last_event_timestamp"] is None
     assert checkpoint["last_event_id"] is None
+
+def make_pending_event(source_event_id, timestamp):
+    return {
+        "source_event_id": source_event_id,
+        "timestamp": timestamp,
+        "agent": {
+            "id": "001",
+            "name": "Windows-Agent",
+        },
+        "event": {
+            "username": "test-user",
+            "event_type": "4625",
+        },
+    }
+
+
+def test_save_pending_correlation_event(temporary_database):
+    event = make_pending_event(
+        "event-001",
+        "2026-12-09T10:00:00+00:00",
+    )
+
+    result = database.save_pending_correlation_event(event)
+
+    assert result is True
+
+    pending = database.list_pending_correlation_events()
+
+    assert len(pending) == 1
+    assert pending[0]["source_event_id"] == "event-001"
+
+
+def test_duplicate_pending_event_is_ignored(temporary_database):
+    event = make_pending_event(
+        "event-001",
+        "2026-12-09T10:00:00+00:00",
+    )
+
+    first = database.save_pending_correlation_event(event)
+    second = database.save_pending_correlation_event(event)
+
+    assert first is True
+    assert second is False
+
+    pending = database.list_pending_correlation_events()
+
+    assert len(pending) == 1
+
+
+def test_pending_events_can_be_consumed(temporary_database):
+    events = [
+        make_pending_event(
+            f"event-{i:03d}",
+            f"2026-12-09T10:{i:02d}:00+00:00",
+        )
+        for i in range(1, 6)
+    ]
+
+    for event in events:
+        database.save_pending_correlation_event(event)
+
+    pending = database.list_pending_correlation_events()
+
+    assert len(pending) == 5
+
+    consumed = database.mark_correlation_events_consumed(
+        [event["source_event_id"] for event in pending]
+    )
+
+    assert consumed == 5
+
+    assert database.list_pending_correlation_events() == []
+
+
+def test_pending_events_can_be_filtered(temporary_database):
+    event_a = make_pending_event(
+        "event-001",
+        "2026-12-09T10:00:00+00:00",
+    )
+
+    event_b = make_pending_event(
+        "event-002",
+        "2026-12-09T10:01:00+00:00",
+    )
+
+    event_b["agent"]["id"] = "002"
+    event_b["event"]["username"] = "another-user"
+
+    database.save_pending_correlation_event(event_a)
+    database.save_pending_correlation_event(event_b)
+
+    result = database.list_pending_correlation_events(
+        agent_id="001",
+        username="test-user",
+    )
+
+    assert len(result) == 1
+    assert result[0]["source_event_id"] == "event-001"
+
+
+def test_invalid_pending_event_is_rejected(temporary_database):
+    with pytest.raises(ValueError):
+        database.save_pending_correlation_event({
+            "source_event_id": "event-001",
+            "timestamp": "2026-12-09T10:00:00+00:00",
+            "agent": None,
+            "event": None,
+        })

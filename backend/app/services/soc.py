@@ -9,7 +9,7 @@ from app.services.cloud_store import CloudNotReady
 @contextmanager
 def connection():
     with database.get_connection() as db:
-        if db.execute("PRAGMA user_version").fetchone()[0] not in (5, 6):
+        if db.execute("PRAGMA user_version").fetchone()[0] not in (5, 6, 7):
             raise CloudNotReady()
         db.execute("BEGIN")
         yield db

@@ -29,6 +29,7 @@ SOURCES = {
     s.id: s for s in (
         Source("wazuh", "telemetry", ("alerts",), "existing_wazuh_pipeline"),
         Source("localstack", "inventory", ("iam", "s3", "ec2"), "loopback_lab"),
+        Source("moto", "inventory", ("iam", "s3", "ec2"), "loopback_moto"),
         Source("aws-inventory-import", "inventory", ("iam", "s3", "ec2"), "aws_service_format"),
         Source("cloudtrail-import", "telemetry", ("cloudtrail",), "aws_cloudtrail_format"),
         Source("prowler-asff-import", "posture", ("json-asff",), "prowler_export"),

@@ -54,7 +54,7 @@ def collect_inventory(
     body: InventoryImport, *, source: str = "aws-inventory-import", lab: bool = False,
 ) -> Batch:
     observed = utc(body.observed_at)
-    provenance = "localstack" if lab else body.provenance
+    provenance = source if lab else body.provenance
     batch = Batch(source, scope(provenance, body.account_id, body.region), observed)
     ids = set()
     for item in body.resources:

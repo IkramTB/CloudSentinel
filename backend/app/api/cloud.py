@@ -135,3 +135,11 @@ def localstack(body: LocalCollection, request: Request, user: CloudOperator):
     return write(request, user, "localstack", lambda: [LocalStackCollector().collect(
         account=body.account_id, region=body.region, service=body.service, limit=body.limit,
     )])
+
+
+@router.post("/collect/moto")
+def moto(body: LocalCollection, request: Request, user: CloudOperator):
+    request.app.state.ingestion.check(str(user["id"]))
+    return write(request, user, "moto", lambda: [LocalStackCollector(simulator="moto").collect(
+        account=body.account_id, region=body.region, service=body.service, limit=body.limit,
+    )])

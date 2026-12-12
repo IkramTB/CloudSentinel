@@ -17,7 +17,7 @@ class ObservationConflict(ValueError):
 @contextmanager
 def cloud_connection(write=False):
     with get_connection() as connection:
-        if connection.execute("PRAGMA user_version").fetchone()[0] not in (4, 5, 6):
+        if connection.execute("PRAGMA user_version").fetchone()[0] not in (4, 5, 6, 7):
             raise CloudNotReady()
         if write:
             connection.execute("BEGIN IMMEDIATE")

@@ -3,6 +3,7 @@
 from contextlib import closing
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
+import httpx
 
 from app.services.collectors.inventory import InventoryImport, collect_inventory
 
@@ -45,13 +46,35 @@ def local_client(service, region):
     return client
 
 
+def verify_simulator(simulator):
+    paths = {"moto": "/moto-api/", "localstack": "/_localstack/health"}
+    try:
+        with httpx.Client(trust_env=False, follow_redirects=False, timeout=2) as client:
+            response = client.get(ENDPOINT + paths[simulator])
+            if response.status_code != 200:
+                raise CollectorUnavailable("Identification du simulateur impossible.")
+            if simulator == "moto":
+                recognized = "Moto" in response.text and "text/html" in response.headers.get("content-type", "")
+            else:
+                recognized = isinstance(response.json().get("services"), dict)
+            if not recognized:
+                raise CollectorUnavailable("Le simulateur ne correspond pas à la route.")
+    except (httpx.HTTPError, ValueError, AttributeError):
+        raise CollectorUnavailable("Identification du simulateur impossible.") from None
+
+
 class LocalStackCollector:
-    def __init__(self, client_factory=local_client):
+    def __init__(self, client_factory=local_client, *, simulator="localstack"):
+        if simulator not in ("localstack", "moto"):
+            raise ValueError("Simulateur inconnu.")
         self.client_factory = client_factory
+        self.simulator = simulator
 
     def collect(self, *, account: str, region: str, service: str, limit: int):
         if account != "000000000000" or service not in {"iam", "ec2", "s3"} or not 1 <= limit <= 10:
             raise ValueError("Périmètre émulateur invalide.")
+        if self.client_factory is local_client:
+            verify_simulator(self.simulator)
         errors = []
         resources = []
         with closing(self.client_factory(service, region)) as client:
@@ -126,7 +149,7 @@ class LocalStackCollector:
         })
         if len(resources) > 25:
             errors.append("inventory_snapshot_truncated")
-        batch = collect_inventory(body, source="localstack", lab=True)
+        batch = collect_inventory(body, source=self.simulator, lab=True)
         batch.errors.extend(dict.fromkeys(errors))
         return batch
 

@@ -27,7 +27,7 @@ def now():
 @contextmanager
 def connection(write=False):
     with database.get_connection() as db:
-        if db.execute("PRAGMA user_version").fetchone()[0] != 6:
+        if db.execute("PRAGMA user_version").fetchone()[0] not in (6, 7):
             raise CloudNotReady()
         db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
         yield db

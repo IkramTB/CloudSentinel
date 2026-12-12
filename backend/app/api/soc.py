@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 
 from app.api.cloud import read
 from app.core.permissions import require
-from app.services import accounts, cloud_store, operations, soc
+from app.services import accounts, cloud_store, operations, soc, soc_analytics
 from app.services.collectors.base import SOURCES
 
 router = APIRouter(prefix="/api", tags=["Supervision SOC"])
@@ -78,12 +78,33 @@ def mitre(user: Reader):
     return {"source": "wazuh", "items": read(soc.mitre)}
 
 
+@router.get("/dashboard/mitre/timeline")
+def mitre_timeline(user: Reader, start: datetime | None = None, end: datetime | None = None,
+                   technique: str | None = Query(None, pattern=r"^T[0-9]{4}(\.[0-9]{3})?$"),
+                   source: Literal["wazuh"] = "wazuh", bucket: Literal["hour", "day"] = "day"):
+    start, end = bounds(start, end, 168)
+    return read(soc_analytics.mitre_timeline, start, end, 1 if bucket == "hour" else 24, technique)
+
+
 @router.get("/dashboard/posture")
 def posture(user: Operator, scope: str | None = Query(None, max_length=120)):
     counts = read(cloud_store.posture, scope)
     scored = counts.get("PASS", 0) + counts.get("FAIL", 0)
     return {"counts": counts, "evaluated": scored,
             "compliance_rate": counts.get("PASS", 0) / scored if scored else None}
+
+
+@router.get("/dashboard/posture/groups")
+def posture_groups(user: Operator, scope: str | None = Query(None, max_length=120),
+                   group: Literal["service", "region", "resource_type", "severity", "provenance", "status"] = "service"):
+    return {"group": group, "limit": 100, "items": read(soc_analytics.posture_groups, group, scope)}
+
+
+@router.get("/dashboard/incidents/metrics")
+def incident_metrics(user: Operator, start: datetime | None = None, end: datetime | None = None,
+                     bucket: Literal["hour", "day"] = "day"):
+    start, end = bounds(start, end, 168)
+    return read(soc_analytics.incident_metrics, user, start, end, 1 if bucket == "hour" else 24)
 
 
 @router.get("/dashboard/sources")
@@ -103,7 +124,7 @@ def assets(user: Operator, limit: int = Query(50, ge=1, le=100),
            offset: int = Query(0, ge=0, le=10000), region: str | None = Query(None, max_length=32),
            resource: str | None = Query(None, max_length=512),
            service: Literal["iam", "s3", "ec2"] | None = None,
-           provenance: Literal["synthetic", "authorized_export", "localstack"] | None = None):
+           provenance: Literal["synthetic", "authorized_export", "localstack", "moto"] | None = None):
     return {"items": read(soc.assets, limit, offset, service, region, resource, provenance),
             "limit": limit, "offset": offset}
 

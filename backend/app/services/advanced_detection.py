@@ -33,7 +33,7 @@ def now():
 @contextmanager
 def advanced_connection(write=False):
     with cloud_connection(write=write) as connection:
-        if connection.execute("PRAGMA user_version").fetchone()[0] != 5:
+        if connection.execute("PRAGMA user_version").fetchone()[0] not in (5, 6):
             raise CloudNotReady()
         yield connection
 

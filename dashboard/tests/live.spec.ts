@@ -1,12 +1,15 @@
+import {operations} from './operations'
 import {test,expect,chromium,type Page} from '@playwright/test'
 import {spawn,type ChildProcess} from 'node:child_process'
 import {randomBytes} from 'node:crypto'
 import {once} from 'node:events'
 import {mkdirSync} from 'node:fs'
 const key=randomBytes(32).toString('hex')
-const closure=process.env.CS_LAYOUT==='cloture'
+const closing=process.env.CS_LAYOUT==='cloture_f3_f4'
+const extended=closing||process.env.CS_LAYOUT==='f3_f4'
+const closure=extended||process.env.CS_LAYOUT==='cloture'
 const authReview=closure||process.env.CS_LAYOUT==='auth'
-const evidence=closure?'cloture_f1_f2':'authentification_finale'
+const evidence=closing?'cloture_f3_f4/reference':extended?'f3_f4/reference':closure?'cloture_f1_f2':'authentification_finale'
 const root=authReview?evidence+'/verification':process.env.CS_LAYOUT==='harmonisation'?'harmonisation':
  process.env.CS_LAYOUT==='draft'?'validation_visuelle/iteration1':
  process.env.CS_LAYOUT==='final'?'validation_visuelle/finale':
@@ -261,3 +264,4 @@ if(authReview){
   })
  }
 }
+if(extended)operations(enter,key)

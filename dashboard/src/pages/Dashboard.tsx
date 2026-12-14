@@ -19,13 +19,13 @@ const palette=['var(--accent)','var(--primary)','var(--mint)','var(--success)','
 const tooltip={background:'var(--rail)',border:'1px solid var(--line)',borderRadius:10,color:'var(--text)'}
 const axis={stroke:'var(--muted)',fontSize:11,tickLine:false,axisLine:false}
 type Point={name:string,value:number,previous?:number}
-export function Chart({data,bars=false,unit='Détections',compare=false}:{data:Point[],bars?:boolean,unit?:string,compare?:boolean}){
+export function Chart({data,bars=false,unit='Détections',compare=false,previousLabel='Période précédente'}:{data:Point[],bars?:boolean,unit?:string,compare?:boolean,previousLabel?:string}){
  if(!data.length)return <Empty/>
  const axes=<><CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="3 4"/><XAxis {...axis} dataKey="name" minTickGap={22}/><YAxis {...axis} width={35} allowDecimals={false}/><Tooltip contentStyle={tooltip} cursor={{fill:'#ffffff08'}}/></>
  return <div className="chart" aria-label={unit}><span className="sr-only">{data.map(d=>d.name+' : '+d.value).join(', ')}</span><ResponsiveContainer width="100%" height="100%" minWidth={0}>
  {bars?<BarChart data={data}>{axes}<Bar name={unit} dataKey="value" fill="var(--accent)" radius={[5,5,0,0]} maxBarSize={60} isAnimationActive={false}/></BarChart>:
  <AreaChart data={data} margin={{top:10,right:15}}><defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop stopColor="var(--primary)" stopOpacity=".48"/><stop offset="1" stopColor="var(--primary)" stopOpacity=".02"/></linearGradient></defs>{axes}
- {compare&&<Area dataKey="previous" name="Période précédente" fill="none" stroke="var(--compare)" strokeDasharray="5 4" isAnimationActive={false}/>}
+ {compare&&<Area dataKey="previous" name={previousLabel} fill="none" stroke="var(--compare)" strokeDasharray="5 4" isAnimationActive={false}/>}
  <Area name={unit} dataKey="value" type="linear" stroke="var(--accent)" strokeWidth={1.8} fill="url(#area)" isAnimationActive={false}/></AreaChart>}
  </ResponsiveContainer></div>
 }

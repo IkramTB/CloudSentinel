@@ -60,3 +60,53 @@ La connexion valide les champs obligatoires, verrouille les soumissions concurre
 ## Recette et déploiement
 
 Le client de développement relaie les appels vers FastAPI sans accès direct à SQLite ou Wazuh. La version compilée dans dist nécessite un hébergement avec repli SPA, un relais des routes API et de santé et une politique de sécurité adaptée. Aucun déploiement de production n’est inclus. Les tests réels utilisent un second Vite avec cache séparé et une instance FastAPI dédiée, ouverte uniquement après copie privée de la base. Voir les [commandes](SUIVI_FRONTEND_F1_F2.md) et la [transmission](TRANSMISSION_FRONTEND_F3_F4.md).
+
+## Extension F3 et F4 — validation en cours
+
+Les routes opérateur sont chargées à la demande. App.tsx réserve les composants aux rôles admin et analyst. Un accès direct sans session revient à la connexion. Un observateur authentifié revient à SOC Overview. Les groupes Cloud Security, Incident Management et SOAR gardent le rail et ouvrent une navigation secondaire. Les modules ultérieurs restent inactifs.
+
+Operations.tsx fournit les conteneurs, listes, faits, pagination et retours de mutation. services/ops.ts utilise le client en mémoire existant, valide chaque réponse et sépare les clés TanStack des projections F2. Les lectures sont annulables. Les écritures utilisent un verrou local, une confirmation pour les opérations à effet et une invalidation des requêtes. Le délai des seules collectes Moto est porté à 75 secondes. Une réponse perdue doit être vérifiée dans l’historique, sans rejeu automatique. Le serveur arbitre les autorisations, versions, limites et transactions.
+
+### Matrice pages et contrats
+
+Préfixe commun des chemins serveur `/api/`. GET sauf indication explicite.
+
+| Route React | Contrats FastAPI |
+|---|---|
+| /cloud | dashboard/overview, dashboard/posture, cloud/assets, cloud/findings, cloud/collectors/status |
+| /cloud/assets | cloud/assets |
+| /cloud/assets/:id | cloud/assets/{asset_id}, cloud/findings |
+| /cloud/posture | dashboard/posture, dashboard/overview, cloud/assets, cloud/findings, cloud/collectors/status |
+| /cloud/collections | POST cloud/collect/moto, cloud/collectors/status |
+| /cloud/sources | cloud/sources, dashboard/sources, cloud/collectors/status |
+| /cloud/imports | POST cloud/imports/cloudtrail et cloud/imports/prowler, cloud/collectors/status |
+| /cloud/behavior | cloud/events, detections/advanced/catalog, assessments et baselines sous detections/advanced, POST detections/advanced/evaluate, baselines et bindings |
+| /response | dashboard/incidents, dashboard/incidents/metrics |
+| /incidents | incidents avec status, limit, offset et incidents/{id} pour les preuves et dates visibles |
+| /incidents/new | POST incidents, préassociation depuis /detections/:id |
+| /incidents/:id | GET et PATCH incidents/{id}, GET notes et timeline, POST assign, transition, notes, detections et playbooks sous incidents/{id}, users pour l’administration, playbooks, response/approvals, response/runs, reports/incidents/{id} |
+| /playbooks | playbooks |
+| /approvals | incidents, incidents/{id}, response/approvals, response/runs, POST response/approvals/{id}/approve ou reject |
+| /simulations | incidents, incidents/{id}, response/approvals, response/runs, POST response/approvals/{id}/simulate |
+
+### Matrice de permissions
+
+| Fonction | Administrateur | Analyste | Observateur |
+|---|---|---|---|
+| F3, lecture, collecte locale, imports, évaluation | Oui | Oui | Non |
+| Approbation de référence et association d’identité | Oui | Non | Non |
+| Dossiers et export JSON | Tous | Créés ou attribués | Non |
+| Création, édition, notes, preuves, transitions non terminales | Oui | Selon visibilité | Non |
+| Attribution à un analyste actif, clôture, faux positif et réouverture | Oui | Non | Non |
+| Consulter et demander un playbook | Oui | Selon visibilité | Non |
+| Approuver ou rejeter | Oui, distinct du demandeur | Non | Non |
+| Simuler | Si autorisé | Si autorisé et dossier visible | Non |
+
+Les approbations sont propres à un dossier et une version. Une modification invalide les demandes en attente ou approuvées. La décision est réservée à un administrateur distinct. Le client contrôle l’échéance, l’état et les références de version. Le serveur vérifie à nouveau le catalogue et l’empreinte complète des preuves. Une simulation produit des recommandations et zéro action externe. Une contrainte unique et l’état SIMULATED empêchent la réutilisation.
+
+Le MTTA est le délai moyen avant la première transition IN_PROGRESS. Le MTTR considère les dossiers résolus ou clos sans réouverture et avec date de résolution valide. La population est définie par la création sur la période. Chaque durée conserve son effectif éligible. Les détails d’analyste et les agrégats globaux de demandes expirées ne sont pas reconstruits.
+
+Les sources SVG des cinq schémas pédagogiques sont sous reports/frontend/f3_f4/schemas. La matrice et les schémas décrivent la version de travail, sans modification des diagrammes UML validés.
+### Contrôle des agrégats et des réponses
+
+Les KPI d’inventaire, de posture et d’incidents utilisent les agrégats serveur. Les ventilations locales et les identités en échec ne sont calculées que sur un historique complet. À 1 000 observations, completeRows suspend le calcul par prudence, même lorsque le total vaut exactement 1 000. Les filtres et graphiques historiques indiquent leur population. Le catalogue est relu par tests/check_playbooks.py avec deux administrateurs éphémères sur copie indépendante. Le contrôle des preuves est réexécuté par le serveur à la simulation.

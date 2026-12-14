@@ -27,6 +27,8 @@ def main():
         dst.close()
         database.DATABASE_DIR = copy.parent
         database.DATABASE_PATH = copy
+        if database.DATABASE_PATH.resolve() == original or not copy.is_file():
+            raise RuntimeError("Isolation SQLite non vérifiée")
         for role in ("admin", "analyst", "observer"):
             accounts.create_account("soc-" + role, secret + role, role, secrets.token_hex(16), actor)
         with sqlite3.connect(copy) as db:

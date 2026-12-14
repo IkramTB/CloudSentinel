@@ -8,6 +8,20 @@ const Dashboard=lazy(()=>import('./pages/Dashboard').then(m=>({default:m.Dashboa
 const Mitre=lazy(()=>import('./pages/Dashboard').then(m=>({default:m.Mitre})))
 import {Detections,Details} from './pages/Detections'
 
+const CloudHome=lazy(()=>import('./pages/Cloud').then(m=>({default:m.CloudHome})))
+const Assets=lazy(()=>import('./pages/Cloud').then(m=>({default:m.Assets})))
+const AssetDetail=lazy(()=>import('./pages/Cloud').then(m=>({default:m.AssetDetail})))
+const Collection=lazy(()=>import('./pages/Collection').then(m=>({default:m.Collection})))
+const Imports=lazy(()=>import('./pages/Collection').then(m=>({default:m.Imports})))
+const Sources=lazy(()=>import('./pages/Collection').then(m=>({default:m.Sources})))
+const Behavior=lazy(()=>import('./pages/Behavior').then(m=>({default:m.Behavior})))
+const IncidentOverview=lazy(()=>import('./pages/Incidents').then(m=>({default:m.IncidentOverview})))
+const IncidentList=lazy(()=>import('./pages/Incidents').then(m=>({default:m.IncidentList})))
+const CreateIncident=lazy(()=>import('./pages/Incidents').then(m=>({default:m.CreateIncident})))
+const IncidentDetail=lazy(()=>import('./pages/Investigation').then(m=>({default:m.IncidentDetail})))
+const Playbooks=lazy(()=>import('./pages/Response').then(m=>({default:m.Playbooks})))
+const Responses=lazy(()=>import('./pages/Response').then(m=>({default:m.Responses})))
+
 const menu=[['/','SOC Overview',LayoutDashboard],['/analytics','Threat Analytics',ChartNoAxesCombined],['/detections','Detections',ScanSearch],['/mitre','MITRE ATT&CK',Crosshair]] as const
 export function App(){
  const [user,set]=useState<User|null>(null),[notice,msg]=useState('')
@@ -42,10 +56,7 @@ function PageShell({user}:{user:User}){
  const location=useLocation()
  useEffect(()=>{show(false);window.scrollTo(0,0)},[location])
  const future:[string,typeof Cloud,string[]][]=[
- ...(op?[[ 'Cloud Security',Cloud,['Cloud Assets','Cloud Posture','Data Sources'] ] as [string,typeof Cloud,string[]],
- ['Incidents',BriefcaseBusiness,['Incidents','Investigation']] as [string,typeof Cloud,string[]],
- ['SOAR',Workflow,['Playbooks',...(admin?['Approvals']:[])]] as [string,typeof Cloud,string[]],
- ['Reports',FileChartColumn,['Reports']] as [string,typeof Cloud,string[]]]:[]),
+ ...(op?[[ 'Reports',FileChartColumn,['Reports']] as [string,typeof Cloud,string[]]]:[]),
  ...(admin?[['Administration',UsersRound,['Users & Roles','Audit Logs']] as [string,typeof Cloud,string[]]]:[]),
  ['Settings',Settings,['Settings']]]
  return <div className={'shell '+(compact?'compact ':'')+(open?'open':'')} onKeyDown={e=>{if(e.key==='Escape')show(false)}}>
@@ -53,6 +64,8 @@ function PageShell({user}:{user:User}){
  {open&&<button className="shade" aria-label="Fermer le menu" onClick={()=>show(false)}/>}
  <aside><Link to="/" aria-label="CloudSentinel"><Brand/></Link><button className="mobile close" aria-label="Fermer" onClick={()=>show(false)}><X/></button>
  <nav aria-label="Navigation principale"><h3>Supervision</h3>{menu.map(([path,name,Icon])=><NavLink key={path} data-tip={name} title={name} aria-label={name} to={path}><Icon size={18}/><span>{name}</span></NavLink>)}
+ {op&&<>{([['/cloud','Cloud Security',Cloud],['/response','Incident Management',BriefcaseBusiness],['/playbooks','SOAR',Workflow]] as const).map(([path,name,Icon])=><NavLink key={path} to={path} title={name} aria-label={name} data-tip={name}
+ className={({isActive})=>'opsLink '+(isActive||path==='/response'&&location.pathname.startsWith('/incidents')||path==='/playbooks'&&['/approvals','/simulations'].includes(location.pathname)?'active':'')}><Icon size={18}/><span>{name}</span></NavLink>)}</>}
  {future.map(([group,Icon,items])=><div className="future" aria-disabled="true" title={items.join(' · ')+' — À venir'} data-tip={group+' · À venir'} key={group}><Icon size={19}/><h3>{group}</h3><small>À venir</small><p>{items.join(' · ')}</p></div>)}</nav>
  <div className="sidefoot"><ShieldCheck size={18}/><span>{isolated?'Validation · Base isolée':'Environnement local'}</span></div></aside>
  <div className="body"><TopBar><button className="desktop" aria-label={compact?'Développer la navigation':'Replier la navigation'} aria-expanded={!compact} onClick={()=>fold(!compact)}><PanelLeft size={20}/></button>
@@ -68,6 +81,14 @@ function PageShell({user}:{user:User}){
  <main id="content"><Suspense fallback={<div className="skeleton" aria-label="Chargement"/>}><Routes>
  <Route path="/" element={<Dashboard op={op}/>}/><Route path="/analytics" element={<Dashboard analytics op={op}/>}/>
  <Route path="/mitre" element={<Mitre/>}/><Route path="/detections" element={<Detections op={op}/>}/>
- {op&&<Route path="/detections/:id" element={<Details/>}/>}
+ {op&&<>
+ <Route path="/detections/:id" element={<Details/>}/>
+ <Route path="/cloud" element={<CloudHome/>}/><Route path="/cloud/assets" element={<Assets/>}/><Route path="/cloud/assets/:id" element={<AssetDetail/>}/>
+ <Route path="/cloud/posture" element={<CloudHome postureOnly/>}/><Route path="/cloud/collections" element={<Collection/>}/>
+ <Route path="/cloud/sources" element={<Sources/>}/><Route path="/cloud/imports" element={<Imports/>}/><Route path="/cloud/behavior" element={<Behavior admin={admin}/>}/>
+ <Route path="/response" element={<IncidentOverview/>}/><Route path="/incidents" element={<IncidentList/>}/>
+ <Route path="/incidents/new" element={<CreateIncident/>}/><Route path="/incidents/:id" element={<IncidentDetail user={user}/>}/>
+ <Route path="/playbooks" element={<Playbooks/>}/><Route path="/approvals" element={<Responses user={user}/>}/><Route path="/simulations" element={<Responses simulate user={user}/>}/>
+ </>}
  <Route path="*" element={<Navigate to="/" replace/>}/></Routes></Suspense></main></div></div>
 }

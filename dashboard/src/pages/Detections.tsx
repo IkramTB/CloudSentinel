@@ -55,7 +55,7 @@ export function Details(){
  const q=useApi('/api/detections/'+id,detail,valid)
  if(!valid)return <Empty>Identifiant invalide</Empty>
  return <div className="workspace details"><Link className="back" to="/detections"><ArrowLeft size={16}/>Détections</Link>
- <Result q={q}>{d=><><SectionHeader title={'Détection #'+d.id} subtitle={d.rule_name??d.rule_id}><Badge text={d.severity}/></SectionHeader>
+ <Result q={q}>{d=><><SectionHeader title={'Détection #'+d.id} subtitle={d.rule_name??d.rule_id}><div className="actions"><Badge text={d.severity}/> <Link to={'/incidents/new?detection='+d.id}>Créer un incident</Link></div></SectionHeader>
  <div className="board"><Panel title="Contexte et provenance"><dl>{Object.entries({'Règle':d.rule_id,'Description':d.description,'Catégorie':d.category,'Statut':d.status,'Source':d.source,'Actif · ID agent':d.agent_id,'Première observation':date(d.first_seen),'Dernière observation':date(d.last_seen),'Occurrences':d.occurrence_count}).map(([k,v])=><div className="line" key={k}><dt>{k}</dt><dd>{k==='Statut'&&v?<StatusBadge text={String(v)}/>:v??'Non renseigné'}</dd></div>)}</dl></Panel>
  <ActivityCard title="Analyse du risque"><Gauge value={d.risk_score??null} label="Risque de la détection sur 100"/><p>Score en points · {d.score_version??'historique non versionné'}</p><div className="line">MITRE ATT&CK <b>{techniqueIds(d.mitre_json).join(', ')||'Indéterminé'}</b></div><h3>Facteurs de risque</h3><p>{d.factors==null?'Aucun facteur fourni pour expliquer ce score.':JSON.stringify(d.factors)}</p></ActivityCard>
  <Panel title="Événements sources" wide aside={<small>{d.evidence_truncated?'100 premières preuves affichées':d.evidence.length+(d.evidence.length===1?' preuve':' preuves')}</small>}>

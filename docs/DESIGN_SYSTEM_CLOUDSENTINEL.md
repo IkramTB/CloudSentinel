@@ -45,3 +45,12 @@ Essais à 390, 820, 1366, 1440, 1536 et 1920 px. Le flux et les détections pass
 Les règles de pages/login.css restent limitées à la connexion. Deux zones sur bureau et tablette, puis priorité au formulaire avec radar réduit jusqu’à 760 px. Le bouclier et la grille sont décoratifs. Le faisceau effectue une rotation en douze secondes. La préférence de réduction du mouvement neutralise la rotation et la transition de connexion. Le fond des champs remplis automatiquement est #080E10. Conserver les attributs username et current-password et le contour turquoise au focus.
 
 Conserver le vocabulaire de couleur des badges avec un texte lisible. Un risque élevé progresse vers le rouge. Les couleurs du flux logique ne sont pas des mesures de disponibilité. Toute nouvelle page doit réutiliser le cadre, les panneaux et les états communs. Vérifier le clavier, les petits écrans et les rôles avant validation, sans modifier les vues approuvées pour les besoins d’une extension.
+
+## Déclinaison F3 et F4
+
+Les vues opérateur partagent PageShell, les variantes de Panel et la bande KPI de SOC Overview. Les styles complémentaires sont limités aux opérations, à leurs onglets et aux accès du rail. Une seconde navigation conserve les raccourcis de supervision. Les cartes logiques IAM, S3 et EC2 indiquent des volumes observés sans découverte de liens réseau. La jauge CSPM distingue la répartition des observations et le taux hors UNKNOWN. La chronologie des incidents identifie l’acteur par son numéro. Les dossiers simulés de recette sont signalés dans la navigation secondaire.
+
+La confirmation native annonce l’effet avant une mutation sensible. Les états refusés ou incompatibles doivent conserver une explication visible. Les tableaux utilisent un défilement interne sur écran étroit. La typographie monospace est réservée aux détails structurés et aux différences de configuration. Aucun état de disponibilité ne doit découler de la seule présence d’une source au catalogue.
+### Formulaires et périmètre des indicateurs F3/F4
+
+Donner un nom accessible à chaque contrôle, conserver le contour de focus de 2 px, annoncer le chargement avec role=status et les erreurs avec role=alert. Les confirmations indiquent l’opération demandée. Associer au chiffre sa population de référence, signaler les pages et historiques partiels et distinguer une donnée indisponible d’un zéro constaté. Conserver le défilement horizontal dans le tableau sans élargir le document.

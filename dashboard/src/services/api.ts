@@ -22,11 +22,12 @@ export function clearSession(reason=''){
 }
 export async function request<T>(url:string,schema:z.ZodType<T>,options:RequestInit={}):Promise<T>{
  if(!/^\/(api|health)\//.test(url)) throw new ApiError(-1)
+ const timeout=url==='/api/cloud/collect/moto'?75000:18000
  const current=token
  let res:Response
  try{
   res=await fetch(url,{...options,cache:'no-store',credentials:'omit',redirect:'error',
-   signal:options.signal?AbortSignal.any([options.signal,AbortSignal.timeout(18000)]):AbortSignal.timeout(18000),
+   signal:options.signal?AbortSignal.any([options.signal,AbortSignal.timeout(timeout)]):AbortSignal.timeout(timeout),
    headers:{...(options.body?{'Content-Type':'application/json'}:{}),...(current?{Authorization:'Bearer '+current}:{})}})
  }catch{throw new ApiError(0)}
  if(current!==token) throw new ApiError(401)

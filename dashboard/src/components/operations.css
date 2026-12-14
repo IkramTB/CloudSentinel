@@ -1,0 +1,50 @@
+.ops{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+.ops .socHeading{margin-bottom:6px!important}
+.ops .subnav{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:4px;background:#0d1213;flex:none;border-radius:7px;margin-bottom:6px}
+.ops .subnav a{padding:10px 14px;font-size:13px;color:var(--label);margin:0;border-radius:5px}
+.ops .subnav a.active,.ops .subnav a:hover{color:var(--accent);background:linear-gradient(135deg,#154940,#102824)}
+.ops .subnav small{margin-left:auto;padding:4px 10px;color:var(--amber)}
+.ops .strip{margin-bottom:0}
+.ops .board{align-items:start}
+.ops .panel{overflow-wrap:anywhere}
+.ops a:not(.subnav a){color:var(--accent)}
+.ops a:hover{text-decoration:underline}
+.ops .actions,.ops form,.ops .fields{display:flex;gap:9px;align-items:center;flex-wrap:wrap;min-width:0}
+.ops .actions,.ops form{margin-block:12px}
+.ops :is(input,select,textarea){background:#081011;border:1px solid #293637;border-radius:6px;color:var(--text);padding:10px 12px;min-width:0;max-width:100%;font:inherit;font-size:13px}
+.ops form>label{display:grid;color:var(--label);gap:6px;font-size:13px;flex:1 1 165px;min-width:0}
+.ops .full,.ops textarea{width:100%;flex-basis:100%}
+.ops textarea{min-height:90px;resize:vertical}
+.ops :is(button,.outline){font-size:13px}
+.ops .outline{display:inline-flex;align-items:center;gap:7px}
+.ops .line{gap:15px}.ops dd{max-width:68%;overflow-wrap:anywhere}
+.ops .scroll{max-height:575px}
+.ops td{white-space:normal;max-width:420px;min-width:90px}
+.ops th{position:sticky;top:0;background:#141e20;z-index:1}
+.ops pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;background:#060e10;color:#b7e3db;border-radius:5px;font:12px/1.7 Consolas,monospace;padding:12px}
+.ops summary{cursor:pointer;font-size:13px;color:var(--accent);padding:9px 0}
+.ops .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:var(--gap)}
+.ops .tiles>.panel{background:linear-gradient(140deg,#102624,#101314 60%)}
+.ops .timeline{border-left:1px solid #29645e;padding:0 0 15px 18px;margin-left:7px;position:relative}
+.ops .timeline:before{content:"";position:absolute;left:-5px;top:6px;width:9px;height:9px;background:var(--accent);box-shadow:0 0 10px #32debe88;border-radius:100%}
+.ops .flowCloud{display:flex;align-items:center;justify-content:space-around;gap:12px;flex-wrap:wrap;padding:42px 0;background:radial-gradient(ellipse,#11615855,transparent 70%)}
+.ops .flowCloud a{display:grid;justify-items:center;gap:8px;flex:1}
+.ops .flowCloud svg{background:#133d39;border:1px solid #33857b;border-radius:50%;padding:14px;box-shadow:0 0 28px #37eccc26}
+.ops .flowCloud b{font-size:24px;font-weight:450;color:white}
+.ops .flowCloud:before{content:"";height:1px;background:#2dd4bf80;position:absolute;left:15%;right:15%;pointer-events:none;transform:translateY(-26px)}
+.ops .flowCloud a{z-index:1}
+.ops .notice{border-left:2px solid var(--amber);padding:11px 15px;color:var(--amber);background:#271f1455}
+.ops .compliance{display:flex;gap:17px;align-items:center;justify-content:space-evenly;flex-wrap:wrap;padding:18px 0}
+.ops .compliance>div{width:145px;height:145px;display:grid;place-items:center;border-radius:50%}
+.ops .compliance b{width:120px;height:120px;display:grid;place-items:center;border-radius:50%;background:#101314;font-size:16px}
+.ops .chip.FAIL{background:#412628;color:var(--danger)}.ops .chip.UNKNOWN{background:#26323a;color:var(--text)}
+.ops .delta{font:12px/1.6 Consolas,monospace;padding:9px;background:#070e10}
+.ops .delta span{display:block}
+.ops .chip{background:#132d29;color:var(--accent);padding:3px 7px;font-size:12px;border-radius:5px}
+.ops .gauge svg{max-width:240px}
+.ops .panel p{margin:8px 0;font-size:13px}
+.ops .panel .badge{white-space:nowrap}
+.ops .stack>.panel{width:100%}
+.ops .panel h2{line-height:1.4}
+@media(max-width:760px){.ops .subnav a{padding:8px;font-size:12px}.ops .subnav small{margin:0}.ops .flowCloud:before{display:none}.ops .flowCloud{padding:15px 0}.ops .flowCloud svg{width:45px;height:45px;padding:9px}.ops form>label{flex-basis:100%}.ops .line{flex-wrap:wrap;gap:6px}.ops dd{max-width:100%}.ops .strip{grid-template-columns:repeat(2,minmax(0,1fr))}.ops .scroll{max-height:490px}.ops .socHeading{flex-wrap:wrap}}
+@media(min-width:1051px){.compact nav:has(.opsLink){gap:3px;overflow-y:auto;overflow-x:hidden}.compact nav:has(.opsLink) :is(a,.future){max-height:6.3vh}.compact nav:has(.opsLink) .future:first-of-type{margin-top:10px}}

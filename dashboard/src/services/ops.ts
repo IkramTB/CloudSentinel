@@ -28,7 +28,7 @@ export function useAction(){
    onDone(r)
    await cache.invalidateQueries()
   }catch(e){
-   fail(e instanceof ApiError&&e.status===0&&method!=='GET'?'Réponse interrompue. Vérifiez l’historique avant de soumettre à nouveau.':message(e))
+   fail(e instanceof ApiError&&e.status===0&&method!=='GET'?'Réponse interrompue. Vérifiez l’historique avant de soumettre à nouveau.':e instanceof ApiError&&e.status===409&&path.startsWith('users')?'Identifiant déjà utilisé ou compte protégé.':message(e))
    if(e instanceof ApiError&&[409,502,0].includes(e.status))await cache.invalidateQueries()
   }finally{lock.current=false;setBusy(false)}
  }

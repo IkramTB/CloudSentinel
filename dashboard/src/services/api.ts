@@ -20,7 +20,7 @@ export function clearSession(reason=''){
  cache.clear()
  window.dispatchEvent(new CustomEvent('session-ended',{detail:reason}))
 }
-export async function request<T>(url:string,schema:z.ZodType<T>,options:RequestInit={}):Promise<T>{
+export async function request<T>(url:string,schema:z.ZodType<T>,options:RequestInit={},csv=false):Promise<T>{
  if(!/^\/(api|health)\//.test(url)) throw new ApiError(-1)
  const timeout=url==='/api/cloud/collect/moto'?75000:18000
  const current=token
@@ -31,9 +31,11 @@ export async function request<T>(url:string,schema:z.ZodType<T>,options:RequestI
    headers:{...(options.body?{'Content-Type':'application/json'}:{}),...(current?{Authorization:'Bearer '+current}:{})}})
  }catch{throw new ApiError(0)}
  if(current!==token) throw new ApiError(401)
- if(res.status===401 && current)clearSession('Session expirée ou révoquée. Reconnectez-vous.')
+ if(res.status===401 && current)clearSession(url==='/api/auth/change-password'?'Mot de passe actuel refusé ou session expirée. Reconnectez-vous.':'Session expirée ou révoquée. Reconnectez-vous.')
  if(!res.ok)throw new ApiError(res.status)
- const result=schema.safeParse(res.status===204?null:await res.json().catch(()=>undefined))
+ if(csv&&!res.headers.get('content-type')?.startsWith('text/csv'))throw new ApiError(-1)
+ const result=schema.safeParse(res.status===204?null:csv?await res.text():await res.json().catch(()=>undefined))
+ if(current!==token)throw new ApiError(401)
  if(!result.success)throw new ApiError(-1)
  return result.data
 }

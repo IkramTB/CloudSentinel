@@ -1,7 +1,7 @@
 import {useRef,useState,type FormEvent} from 'react'
 import {ArrowRight,Eye,EyeOff,LockKeyhole,UserRound,ShieldCheck,LoaderCircle,CircleAlert,RefreshCw} from 'lucide-react'
 import {useQuery} from '@tanstack/react-query'
-import {Brand,isolated} from '../components/ui'
+import {Brand,isolated,demo} from '../components/ui'
 import {ApiError,login,request,type User} from '../services/api'
 import {health} from '../services/contracts'
 import './login.css'
@@ -88,7 +88,7 @@ export function Login({onLogin,notice}:{onLogin:(u:User)=>void,notice:string}){
  <section className="access"><form noValidate onSubmit={submit} aria-labelledby="login-title" aria-busy={busy}>
  <div className="loginLabel">CENTRE DE SUPERVISION</div><h1 id="login-title">Connexion</h1>
  <p>Accédez à votre espace de supervision.</p>
- {isolated&&<p className="yellow">Validation · Base isolée</p>}
+ {isolated&&<p className="yellow">{demo?'Démonstration · base éphémère':'Validation · Base isolée'}</p>}
  <label htmlFor="login-user">Identifiant</label>
  <div className="input"><UserRound size={18}/><input id="login-user" name="username" placeholder="Votre identifiant" required autoComplete="username" readOnly={busy}
  aria-invalid={missing.username} aria-describedby={missing.username?'user-error':undefined} onInput={()=>mark(m=>({...m,username:false}))}/></div>

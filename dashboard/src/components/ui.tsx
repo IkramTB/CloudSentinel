@@ -3,8 +3,11 @@ import type {UseQueryResult} from '@tanstack/react-query'
 import {Activity,AlertTriangle,Database,RefreshCw} from 'lucide-react'
 import {health} from '../services/contracts'
 import {useApi} from '../services/api'
+declare const __DEMO__:boolean
+// Un serveur Vite déjà ouvert peut encore servir les anciennes définitions.
+export const demo=typeof __DEMO__!=='undefined' && __DEMO__===true
 declare const __ISOLATED__:boolean
-export const isolated=__ISOLATED__
+export const isolated=demo || (typeof __ISOLATED__!=='undefined' && __ISOLATED__===true)
 export function Brand(){return <div className="brand"><img src="/sentinel.svg" alt=""/><span>Cloud<b>Sentinel</b></span></div>}
 export function Status({ready=true}:{ready?:boolean}){
  const q=useApi(ready?'/health/ready':'/health/live',health)

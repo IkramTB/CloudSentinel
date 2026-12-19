@@ -110,3 +110,19 @@ Les sources SVG des cinq schémas pédagogiques sont sous reports/frontend/f3_f4
 ### Contrôle des agrégats et des réponses
 
 Les KPI d’inventaire, de posture et d’incidents utilisent les agrégats serveur. Les ventilations locales et les identités en échec ne sont calculées que sur un historique complet. À 1 000 observations, completeRows suspend le calcul par prudence, même lorsque le total vaut exactement 1 000. Les filtres et graphiques historiques indiquent leur population. Le catalogue est relu par tests/check_playbooks.py avec deux administrateurs éphémères sur copie indépendante. Le contrôle des preuves est réexécuté par le serveur à la simulation.
+
+## Administration, restitution et démonstration
+
+Les routes F5 sont déclarées dans App.tsx selon le rôle de session. Le composant Office chargé à la demande utilise Page avec un groupe de liens explicite. Les contrats et contrôles de fichiers se trouvent dans services/office.ts. Le schéma public des comptes omet les champs non requis. Le formulaire emploie FormData à la soumission, sans placer les secrets dans le cache. Le client accepte du texte CSV uniquement sur demande explicite et après contrôle du type de réponse.
+
+| Vues | Contrats | Limites |
+|---|---|---|
+| /account, /account/security | GET /api/auth/me, POST /api/auth/change-password | Tous les rôles. Le changement révoque les sessions |
+| /admin, /admin/users, /admin/new | GET et POST /api/users, PATCH /api/users/{user_id} | Administration. Curseur after, aperçu plafonné à 100 comptes |
+| /admin/permissions | Matrice informative, app/core/permissions.py | Aucune édition des permissions |
+| /admin/audit | GET /api/audit | Curseur before. Les événements SOAR détaillés relèvent de la chronologie du dossier |
+| /admin/retention | POST /api/retention | dry_run puis confirmation distincte. Limite par catégorie 1 à 1 000 |
+| /reports | GET /api/reports/detections, /api/reports/cloud/{collection}, /api/reports/incidents/{identifier} | Opérateurs. Listes JSON et CSV, incident JSON seul |
+| /system-health | GET /health/live, /health/ready et /api/dashboard/sources | Opérateurs. Sonde Wazuh conjointe |
+
+Le port par défaut reste 8001. Tests sur 15173 et 18081. Démonstration sur 15174 et 18181 avec copie du schéma et sélection des seules ressources Moto. Le processus de démonstration bloque les lectures Wazuh brutes, la collecte et le déclenchement de l’ingestion. Le bandeau de démonstration est lié au profil de proxy. Voir la [matrice](MATRICE_TRACABILITE_COMPLETE.md) et le [guide de démarrage](GUIDE_DEMARRAGE_GLOBAL.md).

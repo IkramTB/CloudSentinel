@@ -1,0 +1,18 @@
+.office.stack{min-width:0;gap:var(--gap)}
+.office .panel{min-width:0}
+.office .roleMeter{margin:14px 0}
+.office meter{width:100%;height:12px;appearance:none;background:#0a1415;border:0;border-radius:7px}
+.office meter::-webkit-meter-bar{border:none;background:#0a1415}
+.office meter::-webkit-meter-optimum-value{background:linear-gradient(90deg,#15806f,#55e9cd);box-shadow:0 0 12px #22c78d40;border-radius:7px}
+.office .passwordBox{width:100%;font-size:13px;color:var(--label)}
+.office .passwordBox>div{display:flex;align-items:center;gap:6px;margin-top:6px}
+.office .passwordBox input{flex:1}
+.office .passwordBox button{padding:10px;color:var(--accent)}
+.office .actions input,.office .actions select{flex:1 1 135px}
+.office .pagination{flex-wrap:wrap}
+.office .pagination button{width:auto;padding:7px}
+.office :is(button,a,input,select):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.office .outline{overflow-wrap:anywhere}
+.office .strip>.panel{background:linear-gradient(140deg,#103330,#0d1112 85%)}
+@media(max-width:760px){.office .actions>*{min-width:0}.office .pagination small{width:100%}}
+@media(prefers-reduced-motion:reduce){.office *{transition:none!important;animation:none!important}}

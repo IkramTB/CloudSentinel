@@ -23,14 +23,16 @@ Sur Detections, les indicateurs décrivent uniquement les lignes affichées, san
 
 ## Navigation
 
-Barre latérale sur bureau, volet refermable sur tablette et mobile. En-tête avec titre, actualisation, date du dernier succès et menu de session. Logo local original. Les entrées futures autorisées sont du texte marqué « À venir », sans bouton ni lien. Masquer toute rubrique sans droit identifié.
+Barre latérale sur bureau, volet refermable sur tablette et mobile. En-tête avec titre, actualisation, date du dernier succès et menu de session. Logo local original. Les entrées accessibles ouvrent une route active. Masquer toute rubrique sans droit identifié.
 
 | Groupe | Vues et extensions |
 |---|---|
 | Supervision | SOC Overview, Threat Analytics, Detections, MITRE ATT&CK |
-| Cloud Security | Cloud Assets, Cloud Posture, Data Sources, à venir |
-| Incident Response | Incidents, Investigation, Playbooks, Approvals, à venir |
-| Administration | Reports, Users & Roles, Audit Logs, Settings, à venir |
+| Cloud Security | Cloud Assets, Cloud Posture, Data Sources |
+| Incident Response | Incidents, Investigation, Playbooks, Approvals |
+| Administration | Users & Roles, Audit Logs, Data Retention, matrice RBAC |
+| Reporting | Reports & Exports, System Health |
+| Account | My Profile, Account Security |
 
 ## Composants et interactions
 
@@ -54,3 +56,7 @@ La confirmation native annonce l’effet avant une mutation sensible. Les états
 ### Formulaires et périmètre des indicateurs F3/F4
 
 Donner un nom accessible à chaque contrôle, conserver le contour de focus de 2 px, annoncer le chargement avec role=status et les erreurs avec role=alert. Les confirmations indiquent l’opération demandée. Associer au chiffre sa population de référence, signaler les pages et historiques partiels et distinguer une donnée indisponible d’un zéro constaté. Conserver le défilement horizontal dans le tableau sans élargir le document.
+
+### Extension F5 et F6
+
+La console Office utilise les surfaces et tokens existants. La barre secondaire suit la rubrique active. Les contrôles de rôles utilisent des jauges natives accompagnées de l’effectif exact. Les états d’accès, de rétention et d’export sont accompagnés de texte. Les champs sensibles sont masqués par défaut. Les détails d’audit ne présentent pas l’identifiant interne de requête. Les formats étroits conservent le défilement local des tableaux. La préférence de réduction des animations est prise en compte dans les panneaux Office. L’environnement de démonstration est signalé à la connexion et dans la barre supérieure. Les tailles de contrôle sont 1920 × 1080, 1536 × 864, 1366 × 768, 820 × 1180 et 390 × 844.

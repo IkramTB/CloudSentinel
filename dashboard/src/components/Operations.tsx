@@ -8,12 +8,12 @@ import './operations.css'
 
 const cloud=[['/cloud','Overview'],['/cloud/assets','Assets'],['/cloud/posture','Posture'],['/cloud/collections','Collectes'],['/cloud/sources','Sources'],['/cloud/imports','Imports'],['/cloud/behavior','Behavioral Analytics']]
 const cases=[['/response','Overview'],['/incidents','Incidents'],['/playbooks','Playbooks'],['/approvals','Approvals'],['/simulations','Simulations']]
-export function Page({title,subtitle,children}:{title:string,subtitle:string,children:ReactNode}){
+export function Page({title,subtitle,children,links}:{links?:string[][],title:string,subtitle:string,children:ReactNode}){
  const {pathname}=useLocation()
- const group=pathname.startsWith('/cloud')?cloud:cases
+ const group=links??(pathname.startsWith('/cloud')?cloud:cases)
  return <div className="workspace ops">
   <SectionHeader title={title} subtitle={subtitle}><button className="outline" onClick={()=>void cache.invalidateQueries()}><RefreshCw size={15}/> Actualiser</button></SectionHeader>
-  <div role="navigation" className="subnav" aria-label="Sections">{group.map(([path,name])=><NavLink key={path} end={name==='Overview'} to={path}>{name}</NavLink>)}{isolated&&<small>Recette isolée · données de laboratoire et synthétiques</small>}</div>
+  <div role="navigation" className="subnav" aria-label="Sections">{group.map(([path,name])=><NavLink key={path} end={!!links||name==='Overview'} to={path}>{name}</NavLink>)}{isolated&&<small>Recette isolée · données de laboratoire et synthétiques</small>}</div>
   {children}
  </div>
 }

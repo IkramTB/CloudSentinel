@@ -1,6 +1,7 @@
 """Serveur de validation. Les écritures sont limitées à une copie privée éphémère."""
 from pathlib import Path
 import secrets
+import os
 import sqlite3
 import sys
 import tempfile
@@ -34,6 +35,15 @@ def main():
         with sqlite3.connect(copy) as db:
             db.execute("update security_users set active=0 where username not in ('soc-admin','soc-analyst','soc-observer')")
         db.close()
+        # Ces options ne concernent que ce processus après redirection et contrôle de la copie.
+        os.environ["CLOUDSENTINEL_RETENTION_APPLY"] = "true"
+        with sqlite3.connect(copy) as lab:
+            lab.execute("INSERT INTO security_audit(at,request_id,event,status) VALUES(1,'fixture','lab.retention',200)")
+            lab.execute("UPDATE security_users SET username='lab-inactive' || id WHERE active=0")
+        lab.close()
+        if sys.argv[1:] == ["--portfolio"]:
+            from portfolio import prepare
+            prepare(copy)
         server = uvicorn.Server(uvicorn.Config(create_app(), host="127.0.0.1", port=18081,
                                                access_log=False, log_level="error"))
         def stop():

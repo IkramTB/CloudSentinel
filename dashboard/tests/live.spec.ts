@@ -5,12 +5,17 @@ import {randomBytes} from 'node:crypto'
 import {once} from 'node:events'
 import {mkdirSync} from 'node:fs'
 const key=randomBytes(32).toString('hex')
-const closing=process.env.CS_LAYOUT==='cloture_f3_f4'
+import {officeTests} from './office'
+const finalReview=process.env.CS_LAYOUT==='f5_f6'
+import {cloudRender} from './cloud-render'
+const diagnostic=process.env.CS_DIAGNOSTIC==='1'
+const closing=finalReview||process.env.CS_LAYOUT==='cloture_f3_f4'
 const extended=closing||process.env.CS_LAYOUT==='f3_f4'
 const closure=extended||process.env.CS_LAYOUT==='cloture'
 const authReview=closure||process.env.CS_LAYOUT==='auth'
-const evidence=closing?'cloture_f3_f4/reference':extended?'f3_f4/reference':closure?'cloture_f1_f2':'authentification_finale'
-const root=authReview?evidence+'/verification':process.env.CS_LAYOUT==='harmonisation'?'harmonisation':
+const pfa=process.env.CS_PFA==='1'
+const evidence=pfa?'../final_project/reference':diagnostic?'diagnostic_cloud/reference':finalReview?'f5_f6/reference':closing?'cloture_f3_f4/reference':extended?'f3_f4/reference':closure?'cloture_f1_f2':'authentification_finale'
+const root=pfa?'../final_project/'+(process.env.CS_LAYOUT==='portfolio'?'portfolio':finalReview?'f5_f6':'cloud_probe'):process.env.CS_LAYOUT==='portfolio'?'f5_f6/portfolio':authReview?evidence+'/verification':process.env.CS_LAYOUT==='harmonisation'?'harmonisation':
  process.env.CS_LAYOUT==='draft'?'validation_visuelle/iteration1':
  process.env.CS_LAYOUT==='final'?'validation_visuelle/finale':
  process.env.CS_FINAL_REVIEW==='1'?'recette_finale':'refonte_visuelle'
@@ -27,7 +32,7 @@ let server:ChildProcess
 test.beforeAll(async({request})=>{
  const probe=()=>request.get('http://127.0.0.1:18081/health/live',{timeout:2000}).then(r=>r.status()===200).catch(()=>false)
  expect(await probe()).toBe(false)
- server=spawn('wsl.exe',['-d','Ubuntu-24.04','--exec','env','PYTHONPATH=../backend','CLOUDSENTINEL_PROFILE=development','CLOUDSENTINEL_DOCS=false','../backend/.venv/bin/python','-B','tests/isolated_api.py'],{stdio:['pipe','ignore','pipe']})
+ server=spawn('wsl.exe',['-d','Ubuntu-24.04','--exec','env','PYTHONPATH=../backend','CLOUDSENTINEL_PROFILE=development','CLOUDSENTINEL_DOCS=false','../backend/.venv/bin/python','-B','tests/isolated_api.py',...(process.env.CS_LAYOUT==='portfolio'?['--portfolio']:[])],{stdio:['pipe','ignore','pipe']})
  server.stderr?.on('data',()=>{})
  server.stdin!.write(key+'\n')
  await expect.poll(probe,{timeout:45000}).toBe(true)
@@ -71,6 +76,7 @@ async function enter(page:Page,role:string){
  expect(await page.evaluate(()=>[localStorage.length,sessionStorage.length])).toEqual([0,0])
 }
 test('connexion, analyse, détections, détail, MITRE et déconnexion',async({page})=>{
+ if(pfa)test.setTimeout(360000)
  await page.setViewportSize({width:1440,height:900})
  await page.goto('/detections/1')
  await expect(page).toHaveURL(/login$/)
@@ -110,7 +116,8 @@ test('connexion, analyse, détections, détail, MITRE et déconnexion',async({pa
  await snap(page,'04_detections')
  await responsive(page,'04_detections')
  await page.getByLabel('Suivante').click()
- await expect(page.getByText('Page 2')).toBeVisible()
+ await expect(page.locator('.pagination small')).toHaveText(/^Page 2(?: ·|$)/)
+ await expect(page.locator('tbody tr')).toHaveCount(10)
  await page.getByLabel('Règle',{exact:true}).fill('TEST-001')
  await page.getByLabel('Tri').selectOption('risk')
  await page.getByRole('button',{name:'Rechercher'}).click()
@@ -179,7 +186,10 @@ test('FastAPI refuse les identifiants invalides, le détail observateur et la se
 if(authReview){
  const folder='../reports/frontend/'+evidence+'/captures/'
  mkdirSync(folder,{recursive:true})
- test('Connexion • clavier, affichage, refus réel, indisponibilité et formats',async({page,context})=>{
+ const degraded=process.env.CS_EXPECT_DEGRADED==='1'
+ const healthLabel=degraded?'Services dégradés':'Services prêts'
+ test('Connexion • clavier, affichage, refus réel, indisponibilité et formats'+(degraded?' · amont dégradé':''),async({page,context})=>{
+  if(pfa)test.setTimeout(240000)
   const user=page.getByLabel('Identifiant'),pass=page.locator('#login-password')
   const submit=page.getByRole('button',{name:'Se connecter'})
   const photo=async(name:string)=>{
@@ -188,7 +198,7 @@ if(authReview){
    await page.screenshot({path:folder+'fig_auth'+name+'.png',animations:'disabled',fullPage:true})
   }
   await page.goto('/login')
-  await expect(page.getByText('Services prêts')).toBeVisible()
+  await expect(page.getByText(healthLabel)).toBeVisible()
   await expect(page.getByText('API active')).toBeVisible()
   for(const [width,height] of [[1920,1080],[1536,864],[1366,768],[820,1180],[390,844]]){
    await page.setViewportSize({width,height})
@@ -226,10 +236,10 @@ if(authReview){
   expect((await response).status()).toBe(401)
   await expect(page.getByRole('alert')).toContainText('Identifiants incorrects')
   await cdp.detach()
-  await expect(page.getByText('Services prêts')).toBeVisible()
+  await expect(page.getByText(healthLabel)).toBeVisible()
   await photo('03_login_error')
   await page.reload()
-  await expect(page.getByText('Services prêts')).toBeVisible()
+  await expect(page.getByText(healthLabel)).toBeVisible()
   await context.setOffline(true)
   try{
    await page.getByLabel('Vérifier les services').click()
@@ -238,7 +248,7 @@ if(authReview){
    await photo('05_login_services_indisponibles')
   }finally{await context.setOffline(false)}
   await page.getByLabel('Vérifier les services').click()
-  await expect(page.getByText('Services prêts')).toBeVisible()
+  await expect(page.getByText(healthLabel)).toBeVisible()
  })
  for(const channel of ['chrome','msedge']){
   test('Style autofill via DevTools • '+channel,async()=>{
@@ -264,4 +274,40 @@ if(authReview){
   })
  }
 }
+if(process.env.CS_LAYOUT==='cloud_probe')cloudRender(key)
 if(extended)operations(enter,key)
+if(finalReview)officeTests(enter,key)
+if(process.env.CS_LAYOUT==='portfolio')test('F6 portfolio des cinq playbooks',async({page:analyst,browser})=>{
+ test.setTimeout(180000)
+ const admin=await browser.newPage({baseURL:'http://127.0.0.1:15173',locale:'fr-FR'})
+ for(const p of [analyst,admin]){
+  p.setDefaultTimeout(16000)
+  p.on('dialog',d=>d.accept())
+ }
+ const go=async(p:Page,path:string)=>p.evaluate(u=>{history.pushState(null,'',u);dispatchEvent(new PopStateEvent('popstate'))},path)
+ try{
+  await enter(analyst,'analyst')
+  await enter(admin,'admin')
+  for(const book of ['auth-failures','windows-registry','security-group','bucket-exposure','iam-change']){
+   await go(analyst,'/incidents')
+   await analyst.getByRole('link',{name:'Exercice '+book}).click()
+   const id=new URL(analyst.url()).pathname.split('/').pop()
+   await analyst.locator('select[name=playbook]').selectOption(book)
+   await analyst.getByLabel('Justification').fill('Exercice de soutenance')
+   await analyst.getByRole('button',{name:'Demander l’approbation'}).click()
+   await expect(analyst.getByText(/Demande enregistrée/)).toBeVisible()
+   await go(admin,'/approvals?incident='+id)
+   await admin.getByLabel('Motif de décision').fill('Périmètre vérifié')
+   const approval=admin.waitForResponse(r=>r.url().endsWith('/approve'))
+   await admin.getByRole('button',{name:'Enregistrer la décision'}).click()
+   expect((await approval).status()).toBe(200)
+   await go(analyst,'/simulations?incident='+id)
+   const simulated=analyst.waitForResponse(r=>r.url().endsWith('/simulate'))
+   await analyst.getByRole('button',{name:'Simuler la réponse'}).click()
+   expect((await (await simulated).json()).simulation.external_actions).toBe(0)
+   await expect(analyst.getByText(/Simulation consignée/)).toBeVisible()
+   await expect(analyst.getByText('0 action externe')).toBeVisible()
+   console.log(book,'OK · analyste et administrateur distincts · simulation et journal · 0 action externe')
+  }
+ }finally{await admin.close()}
+})

@@ -1,3 +1,4 @@
+import {availability} from '../services/availability'
 import {useRef,useState} from 'react'
 import {Link} from 'react-router'
 import {Download,Server,Database,Activity,ShieldCheck} from 'lucide-react'
@@ -44,13 +45,14 @@ export function Reports(){
 }
 export function Health(){
  const live=useApi('/health/live',health),ready=useApi('/health/ready',health),q=useRead('dashboard/sources',sources)
- const ok=ready.data?.status==='ready'
+ const api=availability(live,'healthy'),upstream=availability(ready,'ready')
+ const ok=upstream==='green'
  return <><div className="strip">{[
-  {label:'FastAPI',state:live.isError?'Injoignable':live.data?'Disponible':'En attente',Icon:Activity},
-  {label:'Readiness',state:ready.isError?'Non confirmée':ok?'Prêt':'En attente',Icon:ShieldCheck},
-  {label:'SQLite',state:ok?'Lecture vérifiée':'Indéterminé',Icon:Database},
-  {label:'Wazuh',state:ok?'Disponible':'Indéterminé',Icon:Server}
- ].map(({label,state,Icon})=><Panel key={label} title={label} aside={<Icon size={17} className="green"/>}><p>{state}</p></Panel>)}</div>
+  {label:'FastAPI',state:api==='green'?'Disponible':api==='red'?'Non confirmée':'En attente',Icon:Activity,tone:api},
+  {label:'Readiness',state:ok?'Prêt':upstream==='red'?'Non confirmée':'En attente',Icon:ShieldCheck,tone:upstream},
+  {label:'SQLite',state:ok?'Lecture vérifiée':'Indéterminé',Icon:Database,tone:ok?'green':'muted'},
+  {label:'Wazuh',state:ok?'Disponible':'Indéterminé',Icon:Server,tone:ok?'green':'muted'}
+ ].map(({label,state,Icon,tone})=><Panel key={label} title={label} aside={<Icon size={17} className={tone}/>}><p>{state}</p></Panel>)}</div>
  <div className="board"><Panel title="Catalogue des sources" variant="chartCard"><Result q={q}>{d=><Grid rows={d.sources} headers={['Source','Catégorie','État']} render={x=>[x.id,x.kind,'Enregistrée']}/>}</Result></Panel>
  <Panel title="Contrôles de disponibilité"><p>La sonde de préparation vérifie la base, le compte administrateur actif, le Manager et l’Indexer Wazuh. Les sondes amont sont mutualisées pendant 15 secondes.</p>
  <p>Manager et Indexer · {ok?'contrôle conjoint réussi':'états individuels inconnus'}</p>

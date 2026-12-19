@@ -1,3 +1,4 @@
+import {availability} from '../services/availability'
 import {type ReactNode} from 'react'
 import type {UseQueryResult} from '@tanstack/react-query'
 import {Activity,AlertTriangle,Database,RefreshCw} from 'lucide-react'
@@ -11,7 +12,9 @@ export const isolated=demo || (typeof __ISOLATED__!=='undefined' && __ISOLATED__
 export function Brand(){return <div className="brand"><img src="/sentinel.svg" alt=""/><span>Cloud<b>Sentinel</b></span></div>}
 export function Status({ready=true}:{ready?:boolean}){
  const q=useApi(ready?'/health/ready':'/health/live',health)
- return <span className={'status '+(q.isPending?'muted':q.isError?'red':'green')}><i/>{ready?'Services':'API'} {q.isPending?'…':q.isError?'indisponibles':ready?'prêts':'active'}</span>
+ const tone=availability(q,ready?'ready':'healthy')
+ const label=tone==='muted'?'…':tone==='green'?(ready?'prêts':'active'):(ready?'indisponibles':'indisponible')
+ return <span className={'status '+tone}><i/>{ready?'Services':'API'} {label}</span>
 }
 export function Empty({children='Aucune donnée disponible'}:{children?:ReactNode}){return <p className="empty"><Database size={17}/>{children}</p>}
 export function Result<T>({q,children}:{q:UseQueryResult<T>,children:(value:T)=>ReactNode}){

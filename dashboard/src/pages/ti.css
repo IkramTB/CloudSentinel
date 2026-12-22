@@ -1,0 +1,20 @@
+.tiSources,.tiGrid,.tiFilters,.tiRow,.tiNav {display:grid;gap:10px;align-items:center}
+.tiSources {grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0}
+.tiSources>div {background:linear-gradient(112deg,#102a2c,#0b1216);border:1px solid #233e42;border-radius:10px;padding:12px 15px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tiSources strong,.tiDetails code,.tiDetails a {color:#62e6ce}
+.tiSources span,.tiDetails,.tiRow,.tiNav {color:#a6bdbc;font-size:12px}
+.tiGrid {grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:start;margin-bottom:10px}
+.tiFilters {grid-template-columns:minmax(0,1fr) auto auto;margin:14px 0}
+.tiFilters>* {min-width:0;width:100%}
+.ops button.tiRow {display:grid;grid-template-columns:82px minmax(0,1fr) 95px 48px;width:100%;height:auto;text-align:left;padding:11px 8px;border:1px solid transparent;border-bottom-color:#233639;background:none;border-radius:4px;font-weight:400;color:#b6cdce}
+.tiRow code {overflow:hidden;text-overflow:ellipsis;color:#e6f6f5}
+.ops button.tiRow[aria-pressed=true],.ops button.tiRow:hover {background:#103332;border-color:#20625d}
+.tiGrid .malicious {color:#ff8989}
+.tiGrid .suspicious {color:#ffc36b}
+.tiNav {display:flex;justify-content:space-between;margin-top:14px}
+.tiDetails {overflow-wrap:anywhere;line-height:1.65;max-height:485px;overflow:auto}
+.tiDetails code {display:block;padding:12px;background:#061719;margin:15px 0;border-radius:7px}
+.tiDetails p,.tiDetails>div {padding:8px 0;border-bottom:1px solid #203538}
+.tiDetails h3 {margin-top:18px;color:#e0edec}
+@media(max-width:1080px){.tiGrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){.tiSources{grid-template-columns:1fr}.tiFilters{grid-template-columns:1fr 1fr}.tiFilters input{grid-column:1/-1}.ops button.tiRow{grid-template-columns:minmax(0,1fr) auto}.tiRow code{grid-row:2}.tiRow span:last-child{text-align:right}}

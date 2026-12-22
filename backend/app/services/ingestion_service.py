@@ -5,6 +5,8 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 from app.services import database, ingestion_store
+from app.services import intelligence
+from starlette.concurrency import run_in_threadpool
 from app.services.detection_engine.correlation_engine import CorrelationEngine
 from app.services.detection_engine.normalizer import normalize_alert
 from app.services.detection_engine.risk_scorer import RiskScorer
@@ -135,6 +137,8 @@ class IngestionService:
                 scan = ingestion_store.advance_scan(connection, scan, cursor, finished)
                 result["checkpoint"] = database.get_ingestion_checkpoint()
 
+            if hits:
+                await run_in_threadpool(intelligence.automatic, hits)
             if finished:
                 break
         result["has_more"] = not finished

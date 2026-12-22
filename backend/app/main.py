@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api import advanced, alerts, cloud, detections, incidents, security, soc, wazuh
+from app.api import intelligence
 from app.core import config
 from app.core.http_security import RateLimit, RequestSecurityMiddleware
 from app.core.security import PasswordCapacityExceeded
@@ -50,6 +51,7 @@ def create_app():
     app.include_router(security.router)
     app.include_router(cloud.router)
     app.include_router(advanced.router)
+    app.include_router(intelligence.router)
     app.include_router(soc.router)
     app.include_router(incidents.router)
 

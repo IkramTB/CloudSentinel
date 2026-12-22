@@ -50,3 +50,6 @@ build/
 
 # Infrastructure Wazuh locale : ne pas versionner le clone complet
 /infrastructure/wazuh-docker/
+
+# Indicateurs privés de Threat Intelligence
+/database/*.ioc.json

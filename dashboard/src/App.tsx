@@ -16,6 +16,7 @@ const Collection=lazy(()=>import('./pages/Collection').then(m=>({default:m.Colle
 const Imports=lazy(()=>import('./pages/Collection').then(m=>({default:m.Imports})))
 const Sources=lazy(()=>import('./pages/Collection').then(m=>({default:m.Sources})))
 const Behavior=lazy(()=>import('./pages/Behavior').then(m=>({default:m.Behavior})))
+const Intelligence=lazy(()=>import('./pages/Intelligence'))
 const IncidentOverview=lazy(()=>import('./pages/Incidents').then(m=>({default:m.IncidentOverview})))
 const IncidentList=lazy(()=>import('./pages/Incidents').then(m=>({default:m.IncidentList})))
 const CreateIncident=lazy(()=>import('./pages/Incidents').then(m=>({default:m.CreateIncident})))
@@ -62,7 +63,7 @@ function PageShell({user}:{user:User}){
  {open&&<button className="shade" aria-label="Fermer le menu" onClick={()=>show(false)}/>}
  <aside><Link to="/" aria-label="CloudSentinel"><Brand/></Link><button className="mobile close" aria-label="Fermer" onClick={()=>show(false)}><X/></button>
  <nav aria-label="Navigation principale"><h3>Supervision</h3>{menu.map(([path,name,Icon])=><NavLink key={path} data-tip={name} title={name} aria-label={name} to={path}><Icon size={18}/><span>{name}</span></NavLink>)}
- {op&&<>{([['/cloud','Cloud Security',Cloud],['/response','Incident Management',BriefcaseBusiness],['/playbooks','SOAR',Workflow]] as const).map(([path,name,Icon])=><NavLink key={path} to={path} title={name} aria-label={name} data-tip={name}
+ {op&&<>{([['/intelligence','Threat Intelligence',Workflow],['/cloud','Cloud Security',Cloud],['/response','Incident Management',BriefcaseBusiness],['/playbooks','SOAR',Workflow]] as const).map(([path,name,Icon])=><NavLink key={path} to={path} title={name} aria-label={name} data-tip={name}
  className={({isActive})=>'opsLink '+(isActive||path==='/response'&&location.pathname.startsWith('/incidents')||path==='/playbooks'&&['/approvals','/simulations'].includes(location.pathname)?'active':'')}><Icon size={18}/><span>{name}</span></NavLink>)}</>}
  {tools.map(([path,name,Icon])=><NavLink key={path} to={path} data-tip={name} title={name} aria-label={name}><Icon size={18}/><span>{name}</span></NavLink>)}</nav>
  <div className="sidefoot"><ShieldCheck size={18}/><span>{isolated?'Validation · Base isolée':'Environnement local'}</span></div></aside>
@@ -82,6 +83,7 @@ function PageShell({user}:{user:User}){
  {['/account','/account/security',...(admin?['/admin','/admin/users','/admin/new','/admin/audit','/admin/retention','/admin/permissions']:[]),...(op?['/reports','/system-health']:[])].map(path=><Route key={path} path={path} element={<Office key={path} user={user}/>}/>)}
  {op&&<>
  <Route path="/detections/:id" element={<Details/>}/>
+ <Route path="/intelligence" element={<Intelligence admin={admin}/>}/>
  <Route path="/cloud" element={<CloudHome/>}/><Route path="/cloud/assets" element={<Assets/>}/><Route path="/cloud/assets/:id" element={<AssetDetail/>}/>
  <Route path="/cloud/posture" element={<CloudHome postureOnly/>}/><Route path="/cloud/collections" element={<Collection/>}/>
  <Route path="/cloud/sources" element={<Sources/>}/><Route path="/cloud/imports" element={<Imports/>}/><Route path="/cloud/behavior" element={<Behavior admin={admin}/>}/>

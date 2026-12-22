@@ -1,0 +1,13 @@
+{
+  "events": 8618,
+  "distinct": 4873,
+  "kinds": {
+    "ip": 1,
+    "hash": 4872
+  },
+  "observations": 9796,
+  "mitre": 4873,
+  "verdicts": {
+    "unevaluated": 4873
+  }
+}

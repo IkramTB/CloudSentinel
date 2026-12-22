@@ -81,6 +81,9 @@ def main():
                 raise SystemExit("Longueur invalide ou valeur réutilisée")
             passwords.append(value)
         seed(passwords)
+        if "--ti" in sys.argv:
+            from validate_ti import replay
+            print(replay(), flush=True)
         if "--ml" in sys.argv:
             from validate_ml import replay
             from app.services.detection_engine import behavior_ml as ml
@@ -95,7 +98,7 @@ def main():
             path = request.url.path
             if path == "/demo-health":
                 return JSONResponse({"mode": "cloudsentinel-ephemeral-v7"})
-            if path == "/api/detections/advanced/ml" and request.method != "GET":
+            if (path == "/api/detections/advanced/ml" or path.startswith("/api/intelligence")) and request.method != "GET":
                 return JSONResponse({"detail": "Rejeu en lecture seule"}, status_code=403)
             if path.startswith(("/api/detections/run", "/api/alerts", "/api/wazuh", "/api/cloud/collect/")):
                 return JSONResponse({"detail": "Opération exclue de la démonstration"}, status_code=403)

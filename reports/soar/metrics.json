@@ -1,0 +1,16 @@
+{
+  "historical_4625": 112,
+  "processed": 112,
+  "detections": 6,
+  "linked_events": 55,
+  "initial": {
+    "examined": 6,
+    "created": 6,
+    "duplicates": 0
+  },
+  "repeated": {
+    "examined": 6,
+    "created": 0,
+    "duplicates": 6
+  }
+}

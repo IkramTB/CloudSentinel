@@ -27,6 +27,14 @@ def matches(db, proofs, playbook):
 
 def proof_scope(db, incident_id, playbook):
     proofs = incidents.evidence(db, incident_id)
+    if playbook.evidence == "context":
+        entry = db.execute("SELECT payload FROM incident_timeline WHERE incident_id=? AND kind='soar.created'",
+                           (incident_id,)).fetchone()
+        context = json.loads(entry[0]) if entry else {}
+        compatible = playbook.id in context.get("books", [])
+        digest = hashlib.sha256(json.dumps([proofs, context], sort_keys=True).encode()).hexdigest()
+        return {"incident_id": incident_id, "proofs": [context["detection"]] if compatible else [],
+                "evidence_digest": digest}
     encoded = json.dumps(proofs, sort_keys=True, ensure_ascii=True).encode()
     return {"incident_id": incident_id, "proofs": matches(db, proofs, playbook),
             "evidence_digest": hashlib.sha256(encoded).hexdigest()}

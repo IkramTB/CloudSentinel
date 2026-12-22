@@ -65,11 +65,16 @@ def link(db, incident_id, detection_ids, cloud_ids):
                        (incident_id, value))
 
 
-def create(user, request_id, body):
+def create(user, request_id, body, *, automation=None):
     source = body.model_dump()
     key = source.pop("request_key")
     creation = json.dumps(source, ensure_ascii=False, sort_keys=True)
     with connection(True) as db:
+        if automation is not None:
+            match = db.execute("SELECT incident_id FROM incident_detections WHERE detection_id=? LIMIT 1",
+                               (automation["detection"],)).fetchone()
+            if match:
+                return {"id": match[0], "replayed": True}
         if key:
             match = db.execute("SELECT id,creation_json FROM incidents WHERE created_by=? AND request_key=?",
                                (user["id"], key)).fetchone()
@@ -87,6 +92,8 @@ def create(user, request_id, body):
         link(db, incident_id, body.detection_ids, body.cloud_ids)
         log(db, incident_id, user, request_id, "created",
             {"detection_ids": body.detection_ids, "cloud_ids": body.cloud_ids})
+        if automation is not None:
+            log(db, incident_id, user, request_id, "soar.created", automation)
         return {"id": incident_id, "replayed": False}
 
 
@@ -126,7 +133,10 @@ def detail(incident_id, user):
         record = dict(visible(db, incident_id, user))
         record.pop("creation_json")
         record.pop("request_key")
-        return {**record, "evidence": evidence(db, incident_id)}
+        entry = db.execute("SELECT payload FROM incident_timeline WHERE incident_id=? AND kind='soar.created'",
+                           (incident_id,)).fetchone()
+        return {**record, "evidence": evidence(db, incident_id),
+                "triage": json.loads(entry[0]) if entry else None}
 
 
 def history(incident_id, user, collection, limit, offset):

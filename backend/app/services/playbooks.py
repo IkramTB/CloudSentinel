@@ -7,9 +7,9 @@ class Playbook(BaseModel, frozen=True, extra="forbid"):
     id: str = Field(pattern=r"^[a-z][a-z0-9-]{2,48}$")
     name: str = Field(min_length=1, max_length=100)
     version: int = Field(ge=1)
-    source: Literal["wazuh", "cloud"]
+    source: Literal["wazuh", "cloud", "ml", "ti"]
     selectors: tuple[str, ...] = Field(min_length=1, max_length=10)
-    evidence: Literal["rule", "posture"]
+    evidence: Literal["rule", "posture", "context"]
     steps: tuple[str, ...] = Field(min_length=1, max_length=8)
     risk: Literal["review", "sensitive"] = "sensitive"
     approval_required: Literal[True] = True
@@ -18,6 +18,16 @@ class Playbook(BaseModel, frozen=True, extra="forbid"):
 
 
 CATALOG = {item.id: item for item in (
+    Playbook(id="ioc-review", name="IOC classé malveillant", version=1, source="ti",
+             selectors=("malicious",), evidence="context",
+             steps=("Confirmer l’indicateur, sa provenance et sa validité avec un analyste",
+                    "Notifier l’administration et vérifier les actifs concernés",
+                    "Simuler un confinement temporaire en laboratoire après validation",
+                    "Documenter la levée du confinement et vérifier le retour au service")),
+    Playbook(id="ml-review", name="Anomalie comportementale ML", version=1, source="ml",
+             selectors=("IF-v1",), evidence="context", risk="review",
+             steps=("Comparer la fenêtre aux habitudes de l’agent", "Vérifier les événements et changements planifiés",
+                    "Notifier le SOC et recommander une investigation sans blocage automatique")),
     Playbook(id="auth-failures", name="Échecs d’authentification", version=1, source="wazuh",
              selectors=("CS-AUTH-001",), evidence="rule",
              steps=("Examiner les événements associés", "Vérifier l'identité et le contexte", "Recommander une revue du compte")),

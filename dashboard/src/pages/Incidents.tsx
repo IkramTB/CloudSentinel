@@ -8,11 +8,13 @@ import {params} from '../services/api'
 import {incident,detail,creation,indicators,transitions,type Case} from '../services/cases'
 import {Chart,tick,useWindow,Toolbar} from './Dashboard'
 
-export function IncidentOverview(){
+import {SoarInbox} from '../components/SoarInbox'
+export function IncidentOverview({admin=false}:{admin?:boolean}){
  const {controls,range}=useWindow(30)
  const q=useRead('dashboard/incidents',indicators)
  const m=useRead('dashboard/incidents/metrics?'+params(range()),metrics)
  return <Page title="Incidents Overview" subtitle="Dossiers visibles · indicateurs de réponse">
+ {admin&&<SoarInbox/>}
  <Toolbar>{controls}</Toolbar>
  <Result q={q}>{d=>{
  const count=(status:string)=>d.status.find(x=>x.status===status)?.count??0

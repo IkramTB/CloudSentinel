@@ -6,6 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from app.core.config import SecurityConfigurationError
 from app.core.permissions import require
 from app.services import accounts
+from app.services import soar
+from starlette.concurrency import run_in_threadpool
 
 from app.services.database import list_detections
 from app.services.indexer_client import IndexerClient
@@ -66,6 +68,7 @@ async def run_detection(
         result = await IngestionService(client).run(
             size=size, max_pages=max_pages, overlap_seconds=overlap_seconds,
         )
+        await run_in_threadpool(soar.automatic, user, request_id, result["persistence_results"])
         for detection in result["detections"]:
             detection.pop("event_details", None)
         status = 200

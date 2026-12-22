@@ -4,6 +4,7 @@ import {LayoutDashboard,ChartNoAxesCombined,ScanSearch,Crosshair,PanelLeft,Menu,
 import {cache,clearSession,logout,me,roles,type User} from './services/api'
 import {Brand,Status,isolated,demo} from './components/ui'
 import {Login} from './pages/Login'
+import {Unread,SoarInbox} from './components/SoarInbox'
 const Dashboard=lazy(()=>import('./pages/Dashboard').then(m=>({default:m.Dashboard})))
 const Mitre=lazy(()=>import('./pages/Dashboard').then(m=>({default:m.Mitre})))
 import {Detections,Details} from './pages/Detections'
@@ -72,10 +73,11 @@ function PageShell({user}:{user:User}){
  <span className="crumb">{menu.find(([p])=>location.pathname===p)?.[1]??'Détail'}</span>
  <div id="toolbar"/>
  <div className="grow"/><Link className="searchJump" to="/detections" aria-label="Rechercher une détection" title="Rechercher une détection"><span>Rechercher…</span><Search size={18}/></Link>{isolated&&<small className="yellow">{demo?'DÉMO · laboratoire':'Base isolée'}</small>}<div className="headstatus"><Status/></div>
- <button aria-label="Notifications" onClick={()=>{mode(false);dialog.current?.showModal()}}><Bell size={19}/></button>
+ <button aria-label="Notifications" onClick={()=>{mode(false);dialog.current?.showModal()}}><Bell size={19}/>{admin&&<Unread/>}</button>
  <button className="profile" aria-label="Profil" onClick={()=>{mode(true);dialog.current?.showModal()}}><span className="avatar">{user.username.slice(0,2).toUpperCase()}</span><span>{user.username}<small>{roles[user.role]}</small></span><ChevronDown size={15}/></button>
  <button aria-label="Déconnexion" title="Déconnexion" disabled={leaving} onClick={()=>{leave(true);void logout()}}><LogOut size={18}/></button></TopBar>
  <dialog ref={dialog}><button className="close" onClick={()=>dialog.current?.close()} aria-label="Fermer"><X/></button>
+ {admin&&!profile&&<SoarInbox close={()=>dialog.current?.close()}/>}
  {profile?<><h2>Profil</h2><Link className="primary" to="/account" onClick={()=>dialog.current?.close()}>My Profile</Link><p>{user.username} · {roles[user.role]}</p><p>Une nouvelle connexion est nécessaire après rechargement.</p></>:<><h2>Notifications de service</h2><Status ready={false}/><Status/><p>État des dernières sondes. Les erreurs de données sont affichées sur chaque panneau.</p></>}</dialog>
  <main id="content"><Suspense fallback={<div className="skeleton" aria-label="Chargement"/>}><Routes>
  <Route path="/" element={<Dashboard op={op}/>}/><Route path="/analytics" element={<Dashboard analytics op={op}/>}/>
@@ -87,7 +89,7 @@ function PageShell({user}:{user:User}){
  <Route path="/cloud" element={<CloudHome/>}/><Route path="/cloud/assets" element={<Assets/>}/><Route path="/cloud/assets/:id" element={<AssetDetail/>}/>
  <Route path="/cloud/posture" element={<CloudHome postureOnly/>}/><Route path="/cloud/collections" element={<Collection/>}/>
  <Route path="/cloud/sources" element={<Sources/>}/><Route path="/cloud/imports" element={<Imports/>}/><Route path="/cloud/behavior" element={<Behavior admin={admin}/>}/>
- <Route path="/response" element={<IncidentOverview/>}/><Route path="/incidents" element={<IncidentList/>}/>
+ <Route path="/response" element={<IncidentOverview admin={admin}/>}/><Route path="/incidents" element={<IncidentList/>}/>
  <Route path="/incidents/new" element={<CreateIncident/>}/><Route path="/incidents/:id" element={<IncidentDetail user={user}/>}/>
  <Route path="/playbooks" element={<Playbooks/>}/><Route path="/approvals" element={<Responses user={user}/>}/><Route path="/simulations" element={<Responses simulate user={user}/>}/>
  </>}

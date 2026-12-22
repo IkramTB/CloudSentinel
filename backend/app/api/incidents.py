@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.api.cloud import read
 from app.core.permissions import require
-from app.services import accounts, incident_response, incidents
+from app.services import accounts, incident_response, incidents, soar
 from app.services.playbooks import CATALOG
 
 router = APIRouter(prefix="/api", tags=["Incidents et réponse simulée"])
@@ -83,6 +83,36 @@ class Page:
 
 def change(identifier, user, request, operation, body):
     return read(incidents.change, identifier, user, request.state.request_id, operation, body)
+
+
+class Receipt(Input):
+    seen: bool = Field(strict=True)
+
+
+@router.get("/soar/inbox")
+def inbox(user: Administrator, offset: int = Query(0, ge=0)):
+    return read(soar.inbox, user, offset)
+
+
+@router.post("/soar/inbox/{identifier}")
+def mark(identifier: Identifier, body: Receipt, request: Request, user: Administrator):
+    result = read(soar.mark, user, identifier, body.seen)
+    accounts.audit("soar.read" if body.seen else "soar.unread", 200, request.state.request_id, user["id"])
+    return result
+
+
+@router.post("/soar/review")
+def review(request: Request, user: Administrator):
+    rid = request.state.request_id
+    request.app.state.ingestion.check(str(user["id"]))
+    accounts.audit("soar.review.started", 202, rid, user["id"])
+    status = 500
+    try:
+        result = read(soar.process, user, rid)
+        status = 200
+        return result
+    finally:
+        accounts.audit("soar.review.finished", status, rid, user["id"], best_effort=True)
 
 
 @router.get("/incidents")

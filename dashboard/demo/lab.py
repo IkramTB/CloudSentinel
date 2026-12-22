@@ -64,6 +64,7 @@ def seed(passwords):
         if label.startswith("Simulation"):
             incident_response.decision(approval, admin, "demo", "APPROVED", "Contrôle distinct")
             incident_response.decision(approval, analyst, "demo", "SIMULATED")
+    return analyst
 
 
 def main():
@@ -80,7 +81,10 @@ def main():
             if not 12 <= len(value) <= 128 or value in passwords:
                 raise SystemExit("Longueur invalide ou valeur réutilisée")
             passwords.append(value)
-        seed(passwords)
+        analyst = seed(passwords)
+        if "--soar" in sys.argv:
+            from validate_soar import replay
+            print(replay(analyst), flush=True)
         if "--ti" in sys.argv:
             from validate_ti import replay
             print(replay(), flush=True)
@@ -98,7 +102,7 @@ def main():
             path = request.url.path
             if path == "/demo-health":
                 return JSONResponse({"mode": "cloudsentinel-ephemeral-v7"})
-            if (path == "/api/detections/advanced/ml" or path.startswith("/api/intelligence")) and request.method != "GET":
+            if (path in ("/api/detections/advanced/ml", "/api/soar/review") or path.startswith("/api/intelligence")) and request.method != "GET":
                 return JSONResponse({"detail": "Rejeu en lecture seule"}, status_code=403)
             if path.startswith(("/api/detections/run", "/api/alerts", "/api/wazuh", "/api/cloud/collect/")):
                 return JSONResponse({"detail": "Opération exclue de la démonstration"}, status_code=403)

@@ -1,0 +1,9 @@
+.soarCount {font-size:11px;color:#ffc471;margin-left:3px}
+.soarCaption {font-size:12px;color:#79dece;margin:10px 0}
+.soarFeed {max-height:365px;overflow:auto;display:grid;gap:6px}
+.soarFeed article {padding:12px;background:linear-gradient(105deg,#10302f,#0b1416);border-left:2px solid #3ce2c4;border-radius:6px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;overflow-wrap:anywhere}
+.soarFeed article.seen {background:#10191b;border-color:#526667}
+.soarFeed article a {color:#e3f6f6;font-size:14px;font-weight:600}
+.soarFeed article p {font-size:12px;color:#90e3d6;margin:4px 0}
+.soarMeta {display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;color:#a6bfbe;margin:6px 0}
+dialog:has(.soarFeed) {width:min(650px,94vw);max-height:90vh;overflow:auto}

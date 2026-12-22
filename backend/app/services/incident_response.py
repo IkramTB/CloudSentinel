@@ -27,6 +27,16 @@ def matches(db, proofs, playbook):
 
 def proof_scope(db, incident_id, playbook):
     proofs = incidents.evidence(db, incident_id)
+    if playbook.evidence == "posture":
+        entry = db.execute("SELECT payload FROM incident_timeline WHERE incident_id=? AND kind='cspm.created'",
+                           (incident_id,)).fetchone()
+        if entry:
+            origin = json.loads(entry[0])
+            latest = db.execute("""SELECT id,status FROM cloud_findings WHERE source='moto'
+                AND scope=? AND resource_id=? AND control=? ORDER BY observed_at DESC, run_id DESC LIMIT 1""",
+                (origin["scope"], origin["resource_id"], origin["control"])).fetchone()
+            if latest and latest["status"] == "FAIL" and latest["id"] == origin["finding_id"]:
+                proofs["cloud"].append({"assessment": {"context": {"posture_findings": [{"id": latest["id"]}]}}})
     if playbook.evidence == "context":
         entry = db.execute("SELECT payload FROM incident_timeline WHERE incident_id=? AND kind='soar.created'",
                            (incident_id,)).fetchone()

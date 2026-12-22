@@ -1,7 +1,7 @@
 """Collecte de lecture du seul émulateur loopback. SDK optionnel."""
 
 from contextlib import closing
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from urllib.parse import urlsplit
 import httpx
 
@@ -26,7 +26,7 @@ def require_loopback(request, **kwargs):
         raise CollectorUnavailable("Destination du simulateur refusée.")
 
 
-def local_client(service, region):
+def local_client(service, region, *, read_timeout=4):
     try:
         import boto3
         from botocore.config import Config
@@ -37,7 +37,7 @@ def local_client(service, region):
     ).client(
         service, region_name=region, endpoint_url=ENDPOINT,
         config=Config(
-            connect_timeout=2, read_timeout=4, retries={"total_max_attempts": 1},
+            connect_timeout=2, read_timeout=read_timeout, retries={"total_max_attempts": 1},
             ignore_configured_endpoint_urls=True, proxies={},
             s3={"addressing_style": "path"},
         ),
@@ -63,6 +63,44 @@ def verify_simulator(simulator):
         raise CollectorUnavailable("Identification du simulateur impossible.") from None
 
 
+def broad_allow(document):
+    statements = document.get("Statement") if isinstance(document, dict) else None
+    if isinstance(statements, dict):
+        statements = [statements]
+    if not isinstance(statements, list) or not statements:
+        return None
+    uncertain = False
+    for entry in statements:
+        if not isinstance(entry, dict) or entry.get("Effect") not in ("Allow", "Deny"):
+            uncertain = True
+            continue
+        if entry["Effect"] == "Deny":
+            continue
+        if not all(entry.get(k) and isinstance(entry[k], (str, list)) for k in ("Action", "Resource")):
+            uncertain = True
+            continue
+        if all(entry[k] == "*" or isinstance(entry[k], list) and "*" in entry[k]
+               for k in ("Action", "Resource")):
+            if not entry.get("Condition"):
+                return True
+            uncertain = True
+    return None if uncertain else False
+
+
+def aged_key(payload):
+    if "AccessKeyMetadata" not in payload or payload.get("IsTruncated"):
+        return None
+    for key in payload["AccessKeyMetadata"]:
+        if key.get("Status") == "Inactive":
+            continue
+        date = key.get("CreateDate")
+        if key.get("Status") != "Active" or not isinstance(date, datetime) or not date.tzinfo:
+            return None
+        if datetime.now(timezone.utc) - date > timedelta(days=90):
+            return True
+    return False
+
+
 class LocalStackCollector:
     def __init__(self, client_factory=local_client, *, simulator="localstack"):
         if simulator not in ("localstack", "moto"):
@@ -84,15 +122,26 @@ class LocalStackCollector:
                     if plural == "policies":
                         params["Scope"] = "Local"
                     payload = self.read(client, f"list_{plural}", errors, **params)
-                    if payload.get("IsTruncated"):
+                    if payload.get("IsTruncated") or len(payload.get(plural.capitalize(), [])) > limit:
                         errors.append("iam_snapshot_truncated")
                     kind = plural[:-1] if plural != "policies" else "policy"
                     for record in payload.get(plural.capitalize(), [])[:limit]:
-                        resources.append({"resource_id": record["Arn"], "kind": kind,
-                                          "name": record[kind.capitalize() + "Name"]})
+                        item = {"resource_id": record["Arn"], "kind": kind,
+                                "name": record[kind.capitalize() + "Name"]}
+                        if kind == "user":
+                            mfa = self.read(client, "list_mfa_devices", errors, UserName=item["name"])
+                            if "MFADevices" in mfa and not mfa.get("IsTruncated"):
+                                item["mfa"] = bool(mfa["MFADevices"])
+                            keys = self.read(client, "list_access_keys", errors, UserName=item["name"])
+                            item["old_key"] = aged_key(keys)
+                        if kind == "policy" and record.get("DefaultVersionId"):
+                            policy = self.read(client, "get_policy_version", errors, PolicyArn=record["Arn"],
+                                               VersionId=record["DefaultVersionId"])
+                            item["unrestricted"] = broad_allow(policy.get("PolicyVersion", {}).get("Document"))
+                        resources.append(item)
             elif service == "s3":
                 payload = self.read(client, "list_buckets", errors, MaxBuckets=limit)
-                if payload.get("ContinuationToken"):
+                if payload.get("ContinuationToken") or len(payload.get("Buckets", [])) > limit:
                     errors.append("s3_snapshot_truncated")
                 for record in payload.get("Buckets", [])[:limit]:
                     bucket = record["Name"]
@@ -109,13 +158,15 @@ class LocalStackCollector:
                         "resource_id": "arn:aws:s3:::" + bucket, "name": bucket, "kind": "bucket",
                         "public_policy": public.get("PolicyStatus", {}).get("IsPublic"),
                         "public_block": [flags[k] for k in needed] if all(k in flags for k in needed) else None,
-                        "encryption": algorithm, "versioning": version.get("Status"),
+                        "encryption": algorithm, "versioning": version.get("Status", "Disabled") if version else None,
                         "logging_enabled": ("LoggingEnabled" in logging) if logging else None,
                     })
             else:
                 groups = self.read(client, "describe_security_groups", errors, MaxResults=max(5, limit))
                 instances = self.read(client, "describe_instances", errors, MaxResults=max(5, limit))
-                if groups.get("NextToken") or instances.get("NextToken"):
+                volumes = self.read(client, "describe_volumes", errors, MaxResults=max(5, limit))
+                if (any(page.get("NextToken") for page in (groups, instances, volumes))
+                        or len(groups.get("SecurityGroups", [])) > limit or len(volumes.get("Volumes", [])) > limit):
                     errors.append("ec2_snapshot_truncated")
                 for group in groups.get("SecurityGroups", [])[:limit]:
                     permissions = group.get("IpPermissions", [])
@@ -132,17 +183,26 @@ class LocalStackCollector:
                     resources.append({
                         "resource_id": f"arn:aws:ec2:{region}:{account}:security-group/{group['GroupId']}",
                         "name": group["GroupName"], "kind": "security_group",
-                        "ingress": ingress if len(permissions) <= 50 else None,
+                        "ingress": ingress if "IpPermissions" in group and len(permissions) <= 50 else None,
                     })
                 flat = [item for reservation in instances.get("Reservations", [])
                         for item in reservation.get("Instances", [])]
+                if len(flat) > limit:
+                    errors.append("ec2_snapshot_truncated")
                 for item in flat[:limit]:
+                    public = item.get("PublicIpAddress") or any(
+                        nic.get("Association", {}).get("PublicIp") for nic in item.get("NetworkInterfaces", []))
                     resources.append({
                         "resource_id": f"arn:aws:ec2:{region}:{account}:instance/{item['InstanceId']}",
                         "name": item["InstanceId"], "kind": "instance",
+                        "public_ip": True if public else False if item.get("NetworkInterfaces") else None,
                         "status": item.get("State", {}).get("Name", "unknown"),
                         "groups": [group["GroupId"] for group in item.get("SecurityGroups", [])],
                     })
+                for volume in volumes.get("Volumes", [])[:limit]:
+                    name = volume["VolumeId"]
+                    resources.append({"resource_id": f"arn:aws:ec2:{region}:{account}:volume/{name}",
+                                      "name": name, "kind": "volume", "encrypted": volume.get("Encrypted")})
         body = InventoryImport.model_validate({
             "provenance": "synthetic", "service": service, "account_id": account,
             "region": region, "observed_at": datetime.now(timezone.utc), "resources": resources[:25],

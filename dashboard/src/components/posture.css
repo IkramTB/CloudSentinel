@@ -1,0 +1,19 @@
+.auditMoto {margin:12px 0;font-size:12px}
+.auditMoto .panel {background:linear-gradient(120deg,#0c2224,#0b1014 70%)}
+.auditActions,.auditServices,.auditActions form {display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.auditActions {margin:14px 0;color:#acc2c3}
+.auditActions b {color:#e7fcf9;margin-left:5px}
+.auditActions input {width:90px}
+.auditBody {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:14px}
+.auditBody>div {border-top:1px solid #284245;padding-top:10px;overflow-wrap:anywhere}
+.auditBody>div:last-child {max-height:255px;overflow:auto}
+.auditBody h3 {font-size:14px;margin-bottom:8px}
+.auditBody article {background:#17191a;border-left:2px solid #ffa74f;padding:10px;margin:8px 0;line-height:1.6}
+.auditBody article b {color:#ffbd75}
+.auditBody a {color:#6fedd3}
+.auditBody select {width:100%;margin:6px 0}
+.auditBars {display:flex;gap:3px;height:75px;background:linear-gradient(transparent,#112c2e);justify-content:space-evenly}
+.ops .auditBars button {display:flex;align-items:flex-end;justify-content:center;background:none;flex:1;min-width:0;padding:0;height:100%;border:0}
+.auditBars i {background:#357c79;width:100%;max-width:52px;min-height:2px;border-radius:3px}
+.auditBars [aria-pressed=true] i {background:linear-gradient(#45eed1,#136762)}
+@media(max-width:850px){.auditBody{grid-template-columns:minmax(0,1fr)}}

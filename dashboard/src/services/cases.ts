@@ -8,7 +8,7 @@ export const terminal=(s:string)=>s==='CLOSED'||s==='FALSE_POSITIVE'
 export const next=(s:string,admin:boolean)=>(transitions[s]??[]).filter(t=>admin||(!terminal(s)&&!terminal(t)))
 const id=str.regex(/^[a-f0-9]{32}$/)
 export const incident=z.object({id,title:str,severity:str,status:str,created_by:num,assigned_to:num.nullable(),updated_at:str,version:num})
-export const detail=incident.extend({triage:z.object({books:z.array(str)}).nullish(),category:str,description:str,created_at:str,resolved_at:opt,closed_at:opt,conclusion:opt,
+export const detail=incident.extend({cspm:z.object({book:str}).nullish(),triage:z.object({books:z.array(str)}).nullish(),category:str,description:str,created_at:str,resolved_at:opt,closed_at:opt,conclusion:opt,
  evidence:z.object({wazuh:z.array(z.object({id:num,rule_id:str,severity:str,risk_score:num.nullish()})),source_events:z.array(z.object({detection_id:num,source_event_id:str,event_timestamp:opt})),cloud:z.array(z.object({event_id:str,assessment:obj,risk_score:num.nullish()})),truncated:z.boolean()})})
 export type Case=z.infer<typeof detail>
 export const creation=z.object({id,replayed:z.boolean()}),revision=z.object({id,version:num})
@@ -31,6 +31,7 @@ export function eligibility(a:Approval,c:Case,user:{id:number,role:string},now:n
 }
 export const canPropose=(c:Case)=>['TRIAGED','IN_PROGRESS','CONTAINED'].includes(c.status)
 export function compatible(c:Case,b:Book){
+ if(b.evidence==='posture'&&c.cspm?.book===b.id)return true
  if(b.evidence==='context')return c.triage?.books.includes(b.id)??false
  if(b.source==='wazuh')return c.evidence.wazuh.some(x=>b.selectors.includes(x.rule_id))
  return c.evidence.cloud.some(({assessment:a})=>{

@@ -70,7 +70,7 @@ function OperatorPanels({filter,catalog=false}:{filter:string,catalog?:boolean})
    <Area dataKey="counts.created_at" name="Créations" stroke="var(--primary)" type="linear" fill="var(--haze)" isAnimationActive={false}/>
   </AreaChart>
  </ResponsiveContainer></div></>}</Result></Panel>
- <Panel title="Posture Cloud" aside={<Cloud size={18}/>}>
+  <Panel title="Posture Cloud" aside={<Link to="/cloud/posture" className="more">Audits CSPM →</Link>}>
  <select aria-label="Périmètre Cloud" value={scope} onChange={e=>setScope(e.target.value)}><option value="">Global · toutes provenances</option>{[...new Set(sources.data?.runs.map(x=>x.scope))].map(s=><option key={s}>{s}</option>)}</select>
  <Result q={posture}>{p=><><p className="line">Conformité <b>{p.evaluated&&p.compliance_rate!==null?(p.compliance_rate*100).toLocaleString('fr-FR')+' %':'Indéterminée'}</b></p><small>{p.counts.PASS??0} PASS · {p.counts.FAIL??0} FAIL · {p.counts.UNKNOWN??0} UNKNOWN</small></>}</Result></Panel>
  </>

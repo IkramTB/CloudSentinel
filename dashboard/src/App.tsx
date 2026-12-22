@@ -87,7 +87,7 @@ function PageShell({user}:{user:User}){
  <Route path="/detections/:id" element={<Details/>}/>
  <Route path="/intelligence" element={<Intelligence admin={admin}/>}/>
  <Route path="/cloud" element={<CloudHome/>}/><Route path="/cloud/assets" element={<Assets/>}/><Route path="/cloud/assets/:id" element={<AssetDetail/>}/>
- <Route path="/cloud/posture" element={<CloudHome postureOnly/>}/><Route path="/cloud/collections" element={<Collection/>}/>
+ <Route path="/cloud/posture" element={<CloudHome postureOnly admin={admin}/>}/><Route path="/cloud/collections" element={<Collection/>}/>
  <Route path="/cloud/sources" element={<Sources/>}/><Route path="/cloud/imports" element={<Imports/>}/><Route path="/cloud/behavior" element={<Behavior admin={admin}/>}/>
  <Route path="/response" element={<IncidentOverview admin={admin}/>}/><Route path="/incidents" element={<IncidentList/>}/>
  <Route path="/incidents/new" element={<CreateIncident/>}/><Route path="/incidents/:id" element={<IncidentDetail user={user}/>}/>

@@ -1,0 +1,6 @@
+*.ready
+*.stop
+*.log
+pytest-*/
+tmp*/
+cloudsentinel-demo-/

@@ -1,5 +1,5 @@
 """Transactions du dossier d'incident et visibilité par ressource."""
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 import json
 from uuid import uuid4
@@ -65,11 +65,11 @@ def link(db, incident_id, detection_ids, cloud_ids):
                        (incident_id, value))
 
 
-def create(user, request_id, body, *, automation=None):
+def create(user, request_id, body, *, automation=None, transaction=None):
     source = body.model_dump()
     key = source.pop("request_key")
     creation = json.dumps(source, ensure_ascii=False, sort_keys=True)
-    with connection(True) as db:
+    with (connection(True) if transaction is None else nullcontext(transaction)) as db:
         if automation is not None:
             match = db.execute("SELECT incident_id FROM incident_detections WHERE detection_id=? LIMIT 1",
                                (automation["detection"],)).fetchone()
@@ -135,7 +135,9 @@ def detail(incident_id, user):
         record.pop("request_key")
         entry = db.execute("SELECT payload FROM incident_timeline WHERE incident_id=? AND kind='soar.created'",
                            (incident_id,)).fetchone()
-        return {**record, "evidence": evidence(db, incident_id),
+        cspm = db.execute("SELECT payload FROM incident_timeline WHERE incident_id=? AND kind='cspm.created'",
+                          (incident_id,)).fetchone()
+        return {**record, "evidence": evidence(db, incident_id), "cspm": json.loads(cspm[0]) if cspm else None,
                 "triage": json.loads(entry[0]) if entry else None}
 
 

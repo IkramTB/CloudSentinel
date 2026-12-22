@@ -1,6 +1,8 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 import logging
+from threading import Event, Thread
+from starlette.concurrency import run_in_threadpool
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -13,6 +15,7 @@ from app.core import config
 from app.core.http_security import RateLimit, RequestSecurityMiddleware
 from app.core.security import PasswordCapacityExceeded
 from app.services import accounts
+from app.services import cspm
 from app.services.database import initialize_database
 from app.services.operations import Readiness
 
@@ -31,7 +34,14 @@ async def lifespan(app: FastAPI):
     if not logger.hasHandlers():
         logger.addHandler(logging.StreamHandler())
     logger.setLevel(logging.INFO)
-    yield
+    stop = Event()
+    scheduler = Thread(target=cspm.worker, args=(stop,), daemon=True, name="cspm-moto")
+    scheduler.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        await run_in_threadpool(scheduler.join)
 
 
 def create_app():

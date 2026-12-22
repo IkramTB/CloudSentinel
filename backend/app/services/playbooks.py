@@ -18,6 +18,9 @@ class Playbook(BaseModel, frozen=True, extra="forbid"):
 
 
 CATALOG = {item.id: item for item in (
+    Playbook(id="iam-posture", name="Politique IAM sans restriction", version=1, source="cloud",
+             selectors=("CS-CSPM-IAM-03",), evidence="posture",
+             steps=("Vérifier les rattachements et les conditions", "Proposer des droits minimaux et un retour arrière")),
     Playbook(id="ioc-review", name="IOC classé malveillant", version=1, source="ti",
              selectors=("malicious",), evidence="context",
              steps=("Confirmer l’indicateur, sa provenance et sa validité avec un analyste",

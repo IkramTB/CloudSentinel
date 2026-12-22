@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from app.core.permissions import require
-from app.services import accounts, cloud_store
+from app.services import accounts, cloud_store, cspm
 from app.services.collectors.base import SOURCES
 from app.services.collectors.inventory import InventoryImport, collect_inventory
 from app.services.collectors.localstack import CollectorUnavailable, LocalStackCollector
@@ -17,6 +17,7 @@ from app.services.collectors.normalization import (
 router = APIRouter(prefix="/api/cloud", tags=["Cloud"])
 CloudUser = Annotated[dict, Depends(require("cloud_read"))]
 CloudOperator = Annotated[dict, Depends(require("cloud_write"))]
+AuditAdmin = Annotated[dict, Depends(require("cloud_calibrate"))]
 
 
 class Page:
@@ -140,6 +141,29 @@ def localstack(body: LocalCollection, request: Request, user: CloudOperator):
 @router.post("/collect/moto")
 def moto(body: LocalCollection, request: Request, user: CloudOperator):
     request.app.state.ingestion.check(str(user["id"]))
-    return write(request, user, "moto", lambda: [LocalStackCollector(simulator="moto").collect(
-        account=body.account_id, region=body.region, service=body.service, limit=body.limit,
-    )])
+    with cspm.exclusive():
+        return write(request, user, "moto", lambda: [LocalStackCollector(simulator="moto").collect(
+            account=body.account_id, region=body.region, service=body.service, limit=body.limit,
+        )])
+
+
+class Schedule(BaseModel):
+    minutes: int = Field(strict=True, ge=0, le=1440)
+
+
+@router.get("/audits")
+def audits(user: CloudUser):
+    return read(cspm.status)
+
+
+@router.post("/audits/schedule")
+def configure(body: Schedule, request: Request, user: AuditAdmin):
+    if 0 < body.minutes < 5:
+        raise HTTPException(422, "Intervalle minimal de cinq minutes.")
+    return read(cspm.configure, user, request.state.request_id, body.minutes)
+
+
+@router.post("/audits/run")
+def run_audit(request: Request, user: AuditAdmin):
+    request.app.state.ingestion.check(str(user["id"]))
+    return read(cspm.execute, user, request.state.request_id)

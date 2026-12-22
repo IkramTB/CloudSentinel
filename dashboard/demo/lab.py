@@ -18,7 +18,7 @@ from app.services.detection_engine.risk_scorer import RiskScorer
 from app.api.incidents import Create, Transition, Proposal, Note
 
 
-def schema(copy):
+def schema(copy, import_moto=True):
     original = database.DATABASE_PATH.resolve()
     if copy.exists() or original == copy.resolve():
         raise RuntimeError("Emplacement de démonstration invalide")
@@ -31,6 +31,8 @@ def schema(copy):
             db.execute(sql)
         db.execute("PRAGMA user_version=7")
         for table in ("cloud_runs", "cloud_assets", "cloud_asset_observations", "cloud_findings"):
+            if not import_moto:
+                continue
             condition = "source='moto'" if table != "cloud_asset_observations" else (
                 "run_id IN (SELECT id FROM cloud_runs WHERE source='moto') AND "
                 "asset_id IN (SELECT id FROM cloud_assets WHERE source='moto')")
@@ -74,14 +76,22 @@ def main():
             probe.bind(("127.0.0.1", 18181))
     with tempfile.TemporaryDirectory(prefix="cloudsentinel-demo-") as tmp:
         copy = Path(tmp)/"lab.db"
-        schema(copy)
+        audit_lab = "--cspm" in sys.argv
+        schema(copy, import_moto=not audit_lab)
         passwords = []
         for role in ("admin", "analyst", "observer"):
             value = secrets.token_hex(24) if check else getpass.getpass("Secret temporaire distinct pour demo-"+role+" (12 à 128 caractères) ")
             if not 12 <= len(value) <= 128 or value in passwords:
                 raise SystemExit("Longueur invalide ou valeur réutilisée")
             passwords.append(value)
-        analyst = seed(passwords)
+        if audit_lab:
+            from validate_cspm import exercise
+            admin = accounts.create_account("demo-admin", passwords[0], "admin", "demo", bootstrap=True)
+            analyst = accounts.create_account("demo-analyst", passwords[1], "analyst", "demo", admin["id"])
+            accounts.create_account("demo-observer", passwords[2], "observer", "demo", admin["id"])
+            print(exercise(admin), flush=True)
+        else:
+            analyst = seed(passwords)
         if "--soar" in sys.argv:
             from validate_soar import replay
             print(replay(analyst), flush=True)
@@ -102,7 +112,7 @@ def main():
             path = request.url.path
             if path == "/demo-health":
                 return JSONResponse({"mode": "cloudsentinel-ephemeral-v7"})
-            if (path in ("/api/detections/advanced/ml", "/api/soar/review") or path.startswith("/api/intelligence")) and request.method != "GET":
+            if (path in ("/api/detections/advanced/ml", "/api/soar/review") or path.startswith(("/api/intelligence","/api/cloud/audits"))) and request.method != "GET":
                 return JSONResponse({"detail": "Rejeu en lecture seule"}, status_code=403)
             if path.startswith(("/api/detections/run", "/api/alerts", "/api/wazuh", "/api/cloud/collect/")):
                 return JSONResponse({"detail": "Opération exclue de la démonstration"}, status_code=403)

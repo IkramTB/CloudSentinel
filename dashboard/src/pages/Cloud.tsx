@@ -9,6 +9,7 @@ import {completeRows,asset,details,finding,rate,services,delta,related,runs} fro
 import {date,posture,overview} from '../services/contracts'
 import {params} from '../services/api'
 import {Chart} from './Dashboard'
+import {PostureAudit} from '../components/PostureAudit'
 
 type Finding=z.infer<typeof finding>
 function percent(value:number|null){return value===null?'Indéterminé':value.toLocaleString('fr-FR',{maximumFractionDigits:1})+' %'}
@@ -43,7 +44,7 @@ export function RunHistory(){
  <Grid rows={r.runs.slice(0,10)} headers={['Exécution','Source','Périmètre','État','Actifs modifiés','Constats ajoutés','Événements ajoutés']} render={x=>[date(x.observed_at),x.source,x.scope,<Badge text={x.status}/>,x.counts.asset_changes,x.counts.findings_added,x.counts.events_added]}/>
  <Pager offset={offset} set={page} more={r.runs.length>10&&offset<1000000}/></>}</Result></Panel>
 }
-export function CloudHome({postureOnly=false}:{postureOnly?:boolean}){
+export function CloudHome({postureOnly=false,admin=false}:{postureOnly?:boolean,admin?:boolean}){
  const [scope,choose]=useState('')
  const a=usePages('cloud/assets',asset),f=usePages('cloud/findings?'+params({scope}),finding)
  const p=useRead('dashboard/posture?'+params({scope}),posture),o=useRead('dashboard/overview',overview)
@@ -53,6 +54,7 @@ export function CloudHome({postureOnly=false}:{postureOnly?:boolean}){
  const failed=latest?.filter(x=>x.status==='FAIL')
  const choices=Array.from(new Set([...(a.data?.rows??[]),...(history.data?.runs??[])].map(x=>x.scope)))
  return <Page title={postureOnly?'Cloud Posture':'Cloud Overview'} subtitle="Cloud Security · inventaire et posture des sources enregistrées">
+ {postureOnly&&<PostureAudit admin={admin}/>}
  {postureOnly&&<div className="actions"><select aria-label="Périmètre" value={scope} onChange={e=>choose(e.target.value)}><option value="">Tous les périmètres</option>{choices.map(x=><option key={x}>{x}</option>)}</select><small>Choix issus des actifs chargés et des collectes récentes</small></div>}
  <Result q={p}>{r=>{
  const pass=r.counts.PASS??0,fail=r.counts.FAIL??0,unknown=r.counts.UNKNOWN??0

@@ -1,5 +1,5 @@
 """Stockage atomique des observations Cloud."""
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import json
 
 from app.services.collectors.base import identity
@@ -68,9 +68,9 @@ def store_asset(connection, run_id, batch, item):
     return 0
 
 
-def store_batches(batches):
+def store_batches(batches, *, db=None):
     results = []
-    with cloud_connection(write=True) as connection:
+    with (cloud_connection(write=True) if db is None else nullcontext(db)) as connection:
         for batch in batches:
             status = "ok"
             if batch.errors:

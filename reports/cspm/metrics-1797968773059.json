@@ -1,0 +1,57 @@
+{
+  "audits": [
+    {
+      "at": 1797968915,
+      "mode": "manual",
+      "status": "ok",
+      "errors": {},
+      "passed": 9,
+      "failed": 1,
+      "unknown": 1,
+      "score": 90.0,
+      "new": 1,
+      "changes": 0,
+      "assets": 5,
+      "request": "moto-baseline",
+      "critical": [],
+      "created": 0
+    },
+    {
+      "at": 1797968949,
+      "mode": "manual",
+      "status": "ok",
+      "errors": {},
+      "passed": 9,
+      "failed": 3,
+      "unknown": 1,
+      "score": 75.0,
+      "new": 2,
+      "changes": 1,
+      "assets": 2,
+      "request": "moto-change",
+      "critical": [
+        "CS-CSPM-EC2-01"
+      ],
+      "created": 1
+    },
+    {
+      "at": 1797968986,
+      "mode": "manual",
+      "status": "ok",
+      "errors": {},
+      "passed": 9,
+      "failed": 3,
+      "unknown": 1,
+      "score": 75.0,
+      "new": 0,
+      "changes": 0,
+      "assets": 0,
+      "request": "moto-repeat",
+      "critical": [
+        "CS-CSPM-EC2-01"
+      ],
+      "created": 0
+    }
+  ],
+  "unread": 1
+}

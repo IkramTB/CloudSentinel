@@ -22,7 +22,7 @@ export function clearSession(reason=''){
 }
 export async function request<T>(url:string,schema:z.ZodType<T>,options:RequestInit={},csv=false):Promise<T>{
  if(!/^\/(api|health)\//.test(url)) throw new ApiError(-1)
- const timeout=url==='/api/cloud/collect/moto'?75000:18000
+ const timeout=url==='/api/cloud/collect/moto'||url==='/api/detections/advanced/ml'?75000:18000
  const current=token
  let res:Response
  try{

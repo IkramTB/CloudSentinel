@@ -1,0 +1,11 @@
+.ml {font-size:12px;color:#a4babb;margin-top:10px}
+.mlstats,.mlgrid {display:grid;gap:10px;margin:12px 0;grid-template-columns:repeat(4,minmax(0,1fr))}
+.mlgrid {grid-template-columns:minmax(0,1.8fr) minmax(310px,1fr)}
+.mlstats>div,.mlgrid>div {border:1px solid #203539;background:linear-gradient(125deg,#0d2729,#0a1114 80%);padding:14px;border-radius:10px;min-width:0}
+.mlstats strong {display:block;font-size:20px;color:#64efd6;margin-top:6px}
+.mlstats>div:last-child strong,.ml .mlhot {color:#ffc070}
+.ml h3 {color:#edfafa;font-size:14px;margin:0 0 10px}
+.ml select {width:100%;max-width:100%;margin-bottom:8px}
+.mlrow {display:grid;grid-template-columns:1fr 66px 66px;line-height:23px;text-align:right;font-variant-numeric:tabular-nums}
+.mlrow span:first-child {text-align:left}
+@media(max-width:950px){.mlgrid{grid-template-columns:minmax(0,1fr)}.mlstats{grid-template-columns:repeat(2,minmax(0,1fr))}.mlstats strong{font-size:16px}}

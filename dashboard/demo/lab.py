@@ -81,6 +81,13 @@ def main():
                 raise SystemExit("Longueur invalide ou valeur réutilisée")
             passwords.append(value)
         seed(passwords)
+        if "--ml" in sys.argv:
+            from validate_ml import replay
+            from app.services.detection_engine import behavior_ml as ml
+            archive = Path(__file__).resolve().parents[2] / "reports/validation_technique_20261220_0014/sauvegarde/wazuh-partiel.tar.gz"
+            if ml.path().parent != copy.parent:
+                raise RuntimeError("Base ML non isolée")
+            ml.save(replay(archive))
         app = create_app()
 
         @app.middleware("http")
@@ -88,6 +95,8 @@ def main():
             path = request.url.path
             if path == "/demo-health":
                 return JSONResponse({"mode": "cloudsentinel-ephemeral-v7"})
+            if path == "/api/detections/advanced/ml" and request.method != "GET":
+                return JSONResponse({"detail": "Rejeu en lecture seule"}, status_code=403)
             if path.startswith(("/api/detections/run", "/api/alerts", "/api/wazuh", "/api/cloud/collect/")):
                 return JSONResponse({"detail": "Opération exclue de la démonstration"}, status_code=403)
             return await call_next(request)
@@ -100,6 +109,10 @@ def main():
                     if response.status_code != 200:
                         raise RuntimeError("Authentification non validée")
                     headers = {"Authorization": "Bearer "+response.json()["access_token"]}
+                    if "--ml" in sys.argv and role != "observer":
+                        result = client.get("/api/detections/advanced/ml", headers=headers)
+                        if not result.json()["run"]["windows"]:
+                            raise RuntimeError("Rejeu indisponible")
                     if client.get("/api/dashboard/overview", headers=headers).status_code != 200:
                         raise RuntimeError("Vue SOC indisponible")
             with closing(sqlite3.connect(copy)) as db:

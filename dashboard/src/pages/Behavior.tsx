@@ -1,4 +1,5 @@
 import {useState} from 'react'
+import {MachineLearning} from './MachineLearning'
 import {z} from 'zod'
 import {Page,Grid,Feedback,Evidence,Confirm} from '../components/Operations'
 import {Panel,Result} from '../components/ui'
@@ -11,7 +12,8 @@ export function Behavior({admin}:{admin:boolean}){
  const e=list('cloud/events?limit=100',event),b=list(base+'baselines?limit=100',baseline),q=list(base+'assessments?limit=100',assessment)
  const c=useRead(base+'catalog',catalog),a=useAction(),[selected,set]=useState('')
  const sample=e.data?.items.find(x=>x.id===selected)
- return <Page title="Behavioral Analytics" subtitle="Analyse MAD · références revues par un administrateur · 100 derniers événements">
+ return <Page title="Behavioral Analytics" subtitle="Isolation Forest · alertes Wazuh  |  Analyse MAD · 100 derniers événements Cloud">
+ <MachineLearning admin={admin}/>
  <div className="board"><Panel title="Évaluation d’un événement" variant="chartCard">
  <Result q={e}>{r=><form onSubmit={ev=>{ev.preventDefault()
  if(selected&&window.confirm('Évaluer cet événement et enregistrer le résultat ?'))void a.run(base+'evaluate',{event_id:selected},assessment,()=>{})}}>

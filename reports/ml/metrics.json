@@ -1,0 +1,51 @@
+{
+  "median_reference": {
+    "scores": [
+      0.3455084715289747
+    ],
+    "flagged": 0
+  },
+  "synthetic": {
+    "scores": [
+      0.5245926399601919,
+      0.6622127931148807,
+      0.6884772106871216,
+      0.7797566471881975
+    ],
+    "flagged": 3
+  },
+  "source": "Archive Wazuh \u00b7 rejeu historique",
+  "version": "1.8.0",
+  "model": "IF-v1",
+  "seed": 42,
+  "trees": 200,
+  "digest": "755e8abc30a825309cd4a76c61e3645f83b232b9b99b2ac023c4c3673e747764",
+  "received": 8618,
+  "analyzed": 8618,
+  "truncated": false,
+  "train": 101,
+  "start": "2026-11-30T00:00:00+00:00",
+  "split": "2026-12-14T13:00:00+00:00",
+  "median": [
+    24.0,
+    0.0,
+    2.0,
+    15.0,
+    5.0,
+    5.0,
+    7.0
+  ],
+  "features": [
+    "Alertes",
+    "\u00c9checs 4625",
+    "Comptes distincts",
+    "Pic par compte",
+    "R\u00e8gles distinctes",
+    "Niveau maximal",
+    "Pic par minute"
+  ],
+  "threshold": 0.5894316457658675,
+  "anomalies": 4,
+  "validation": 48,
+  "validation_rate": 0.08333333333333333
+}

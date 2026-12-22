@@ -1,5 +1,10 @@
 """Consultation, calibration contrôlée et évaluation de la télémétrie Cloud."""
 from datetime import datetime
+from threading import Lock
+import httpx
+from starlette.concurrency import run_in_threadpool
+from app.services.detection_engine import behavior_ml as ml
+from app.services.indexer_client import IndexerClient
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -57,6 +62,59 @@ def audited(request, user, action, operation, *args):
         raise HTTPException(status, "Référence comportementale invalide.") from None
     finally:
         accounts.audit(f"advanced.{action}.finished", status, request_id, user["id"], best_effort=True)
+
+
+training = Lock()
+
+
+@router.get("/ml")
+def latest_ml(user: CloudUser):
+    return {"run": ml.latest()}
+
+
+async def history():
+    index = IndexerClient()
+    try:
+        response = await index.client.post(index.SEARCH_ENDPOINT, json={
+            "size": 10000, "track_total_hits": True, "sort": [{"@timestamp": "desc"}],
+            "_source": ["id", "timestamp", "@timestamp", "agent.id", "rule.id", "rule.level",
+                        "data.win.system.eventID", "data.win.eventdata.targetUserName",
+                        "data.win.eventdata.subjectUserName"]})
+        response.raise_for_status()
+        data = response.json()
+        if data.get("timed_out") or data["_shards"]["failed"]:
+            raise HTTPException(502, "Historique partiel.")
+        hits = data["hits"]
+        return [h["_source"] for h in hits["hits"]], hits["total"]["value"] > len(hits["hits"])
+    finally:
+        await index.close()
+
+
+@router.post("/ml")
+async def analyze_ml(request: Request, user: Administrator):
+    if not training.acquire(False):
+        raise HTTPException(409, "Calcul en cours.")
+    status = 500
+    rid = request.state.request_id
+    try:
+        accounts.audit("ml.started", 202, rid, user["id"])
+        try:
+            events, truncated = await history()
+        except (httpx.HTTPError, KeyError, ValueError, RuntimeError, HTTPException):
+            status = 502
+            raise HTTPException(status, "Historique Wazuh indisponible ou incomplet.") from None
+        try:
+            report = await run_in_threadpool(ml.evaluate, events, "Wazuh Indexer", truncated)
+        except ValueError:
+            status = 422
+            raise HTTPException(status, "Historique insuffisant ou constant.") from None
+        report["request_id"] = rid
+        await run_in_threadpool(ml.save, report)
+        status = 200
+        return {"run": report}
+    finally:
+        training.release()
+        accounts.audit("ml.finished", status, rid, user["id"], best_effort=True)
 
 
 @router.get("/catalog")

@@ -1,0 +1,48 @@
+{
+  "historical_4625": 112,
+  "processed": 112,
+  "detections": 6,
+  "linked_events": 55,
+  "initial": {
+    "examined": 6,
+    "created": 6,
+    "duplicates": 0
+  },
+  "repeated": {
+    "examined": 6,
+    "created": 0,
+    "duplicates": 6
+  },
+  "groups": [
+    5,
+    6,
+    6,
+    5,
+    27,
+    6
+  ],
+  "notifications": [
+    {
+      "status": "OPEN",
+      "n": 6
+    }
+  ],
+  "ref": "archive-47ec3fbe8185353e91f5bf9bfed12a93e0babbd0a387be3a1059c04b47bda9df",
+  "detection": 1,
+  "rule": "CS-AUTH-001",
+  "timestamp": "2026-12-13T19:02:02.573000+00:00",
+  "case": "956ca7d8db514f4b8bc4f11b61a58825",
+  "mitre": "T1110",
+  "matched": 55,
+  "iocLinked": 0,
+  "mlAnomalies": 4,
+  "page80": [
+    5,
+    6,
+    6,
+    5,
+    7,
+    26
+  ],
+  "same_source_set": true
+}

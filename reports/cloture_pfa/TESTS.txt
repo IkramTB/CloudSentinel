@@ -1,0 +1,15 @@
+﻿CloudSentinel | Recette du 23 décembre 2026
+Décompte automatisé des cas JUnit distincts
+
+Fichier                 Réussis   Échecs   Erreurs   Ignorés
+suite.xml                  147         0         0         0
+vitest.xml                  72         0         0         0
+f5_f6.xml                   16         0         0         0
+cloud_probe.xml              3         0         0         0
+portfolio.xml                1         0         0         0
+
+Total validé            239 / 239
+Référence               207   (+24 Pytest, +8 Vitest)
+
+Les trois dernières lignes regroupent les 20 scénarios Playwright.
+Les essais interrompus et les reprises sont exclus du total.

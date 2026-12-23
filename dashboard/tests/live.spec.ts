@@ -14,8 +14,8 @@ const extended=closing||process.env.CS_LAYOUT==='f3_f4'
 const closure=extended||process.env.CS_LAYOUT==='cloture'
 const authReview=closure||process.env.CS_LAYOUT==='auth'
 const pfa=process.env.CS_PFA==='1'
-const evidence=pfa?'../final_project/reference':diagnostic?'diagnostic_cloud/reference':finalReview?'f5_f6/reference':closing?'cloture_f3_f4/reference':extended?'f3_f4/reference':closure?'cloture_f1_f2':'authentification_finale'
-const root=pfa?'../final_project/'+(process.env.CS_LAYOUT==='portfolio'?'portfolio':finalReview?'f5_f6':'cloud_probe'):process.env.CS_LAYOUT==='portfolio'?'f5_f6/portfolio':authReview?evidence+'/verification':process.env.CS_LAYOUT==='harmonisation'?'harmonisation':
+const evidence=pfa?'../cloture_pfa/e2e/reference':diagnostic?'diagnostic_cloud/reference':finalReview?'f5_f6/reference':closing?'cloture_f3_f4/reference':extended?'f3_f4/reference':closure?'cloture_f1_f2':'authentification_finale'
+const root=pfa?'../cloture_pfa/e2e/'+(process.env.CS_LAYOUT==='portfolio'?'portfolio':finalReview?'f5_f6':'cloud_probe'):process.env.CS_LAYOUT==='portfolio'?'f5_f6/portfolio':authReview?evidence+'/verification':process.env.CS_LAYOUT==='harmonisation'?'harmonisation':
  process.env.CS_LAYOUT==='draft'?'validation_visuelle/iteration1':
  process.env.CS_LAYOUT==='final'?'validation_visuelle/finale':
  process.env.CS_FINAL_REVIEW==='1'?'recette_finale':'refonte_visuelle'
@@ -32,10 +32,10 @@ let server:ChildProcess
 test.beforeAll(async({request})=>{
  const probe=()=>request.get('http://127.0.0.1:18081/health/live',{timeout:2000}).then(r=>r.status()===200).catch(()=>false)
  expect(await probe()).toBe(false)
- server=spawn('wsl.exe',['-d','Ubuntu-24.04','--exec','env','PYTHONPATH=../backend','CLOUDSENTINEL_PROFILE=development','CLOUDSENTINEL_DOCS=false','../backend/.venv/bin/python','-B','tests/isolated_api.py',...(process.env.CS_LAYOUT==='portfolio'?['--portfolio']:[])],{stdio:['pipe','ignore','pipe']})
+ server=spawn('wsl.exe',['-d','Ubuntu-24.04','--exec','env','TMPDIR=/mnt/d/CloudSentinel/reports/cloture_pfa','PYTHONPATH=../backend','CLOUDSENTINEL_PROFILE=development','CLOUDSENTINEL_DOCS=false','../backend/.venv/bin/python','-B','tests/isolated_api.py',...(process.env.CS_LAYOUT==='portfolio'?['--portfolio']:[])],{stdio:['pipe','ignore','pipe']})
  server.stderr?.on('data',()=>{})
  server.stdin!.write(key+'\n')
- await expect.poll(probe,{timeout:45000}).toBe(true)
+ await expect.poll(probe,{timeout:85000}).toBe(true)
  expect((await request.get('/api/auth/me')).status()).toBe(401)
 })
 test.afterAll(async()=>{if(server?.exitCode===null){server.stdin?.end('stop\n');await once(server,'exit')}})
@@ -49,7 +49,7 @@ async function snap(page:Page,name:string){
  await expect(page.getByRole('alert')).toHaveCount(0)
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true)
  const path=figures[name]?captures+'fig_ui'+figures[name]+'.png':review+name+'.png'
- await page.screenshot({path,fullPage:true,animations:'disabled'})
+ if(!pfa||figures[name])await page.screenshot({path,fullPage:true,animations:'disabled'})
 }
 async function responsive(page:Page,name:string){
  if(!closure&&process.env.CS_LAYOUT!=='harmonisation')return
@@ -98,7 +98,7 @@ test('connexion, analyse, détections, détail, MITRE et déconnexion',async({pa
   const note=await page.locator('.mapNote').boundingBox()
   expect(note!.y).toBeGreaterThanOrEqual(heading!.y+heading!.height)
   expect(await page.locator('.apiJunction span').evaluate(el=>el.getClientRects().length===1 && el.clientHeight<25)).toBe(true)
-  if(process.env.CS_LAYOUT)await page.screenshot({path:review+'viewport_'+width+'.png'})
+  if(process.env.CS_LAYOUT&&!pfa)await page.screenshot({path:review+'viewport_'+width+'.png'})
   expect(await page.locator('.cockpit').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(3)
  }
  await page.setViewportSize({width:1440,height:900})

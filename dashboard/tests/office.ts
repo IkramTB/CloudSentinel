@@ -1,6 +1,6 @@
 import {test,expect,type Page} from '@playwright/test'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
-const root=process.env.CS_PFA==='1'?'../reports/final_project/office/':process.env.CS_DIAGNOSTIC==='1'?'../reports/frontend/diagnostic_cloud/office/':'../reports/frontend/f5_f6/'
+const root=process.env.CS_PFA==='1'?'../reports/cloture_pfa/e2e/office/':process.env.CS_DIAGNOSTIC==='1'?'../reports/frontend/diagnostic_cloud/office/':'../reports/frontend/f5_f6/'
 const names=["fig_f5_01_admin_overview.png","fig_f5_02_users_roles.png","fig_f5_03_user_creation.png","fig_f5_04_user_details.png","fig_f5_05_role_modification.png","fig_f5_06_account_deactivation.png","fig_f5_07_rbac_matrix.png","fig_f5_08_audit_logs.png","fig_f5_09_audit_details.png","fig_f5_10_retention_preview.png","fig_f5_11_retention_result.png","fig_f5_12_reports.png","fig_f5_13_csv_export.png","fig_f5_14_json_export.png","fig_f5_15_my_profile.png","fig_f5_16_account_security.png","fig_f5_17_system_health.png","fig_f6_01_application_complete.png","fig_f6_02_admin_navigation.png","fig_f6_03_analyst_navigation.png","fig_f6_04_observer_navigation.png","fig_f6_05_scenario_soc.png","fig_f6_06_scenario_cloud.png","fig_f6_07_scenario_incident.png","fig_f6_08_scenario_soar.png","fig_f6_09_backend_tests.png","fig_f6_10_frontend_tests.png","fig_f6_11_playwright.png","fig_f6_12_production_build.png","fig_f6_13_system_readiness.png","fig_f6_14_integrite_sqlite.png","fig_f6_15_responsive_mobile.png","fig_f6_16_responsive_tablette.png"]
 const formats=[[1920,1080],[1536,864],[1366,768],[820,1180],[390,844]]
 async function stable(p:Page){
@@ -20,13 +20,13 @@ async function photo(p:Page,n:number,all=false){
  for(const el of await p.locator('.office :is(input,select):visible').all())await expect(el).toHaveAccessibleName(/\S/)
  const name=names[n-1]
  await p.evaluate(()=>scrollTo(0,0))
- await p.screenshot({path:root+'captures/'+name,fullPage:true,animations:'disabled'})
+ if(process.env.CS_PFA!=='1')await p.screenshot({path:root+'captures/'+name,fullPage:true,animations:'disabled'})
  if(all&&!process.env.CS_QUICK){
   for(const [width,height] of formats){
    await p.setViewportSize({width,height})
    await stable(p)
    expect(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),name+' '+width).toBeLessThanOrEqual(0)
-   await p.screenshot({path:root+'responsive/'+width+'_'+name,fullPage:true,animations:'disabled'})
+   if(process.env.CS_PFA!=='1')await p.screenshot({path:root+'responsive/'+width+'_'+name,fullPage:true,animations:'disabled'})
   }
   await p.setViewportSize({width:1440,height:900})
  }

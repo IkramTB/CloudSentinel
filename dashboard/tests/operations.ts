@@ -1,6 +1,6 @@
 import {expect,test,type Page} from '@playwright/test'
 import {mkdirSync} from 'node:fs'
-const dir=process.env.CS_PFA==='1'?'../reports/final_project/operations/':process.env.CS_DIAGNOSTIC==='1'?'../reports/frontend/diagnostic_cloud/operations/':process.env.CS_LAYOUT==='f5_f6'?'../reports/frontend/f5_f6/operations/':process.env.CS_LAYOUT==='cloture_f3_f4'?'../reports/frontend/cloture_f3_f4/':'../reports/frontend/f3_f4/'
+const dir=process.env.CS_PFA==='1'?'../reports/cloture_pfa/e2e/operations/':process.env.CS_DIAGNOSTIC==='1'?'../reports/frontend/diagnostic_cloud/operations/':process.env.CS_LAYOUT==='f5_f6'?'../reports/frontend/f5_f6/operations/':process.env.CS_LAYOUT==='cloture_f3_f4'?'../reports/frontend/cloture_f3_f4/':'../reports/frontend/f3_f4/'
 const names=["fig_f3_01_cloud_overview.png","fig_f3_02_cloud_assets.png","fig_f3_03_iam_assets.png","fig_f3_04_s3_assets.png","fig_f3_05_ec2_assets.png","fig_f3_06_asset_details.png","fig_f3_07_asset_history.png","fig_f3_08_cloud_posture.png","fig_f3_09_cloud_findings.png","fig_f3_10_cloud_collection.png","fig_f3_11_data_sources.png","fig_f3_12_cloudtrail_import.png","fig_f3_13_prowler_import.png","fig_f3_14_behavioral_analytics.png","fig_f4_01_incidents_overview.png","fig_f4_02_incidents_list.png","fig_f4_03_incident_creation.png","fig_f4_04_incident_details.png","fig_f4_05_incident_assignment.png","fig_f4_06_investigation.png","fig_f4_07_incident_timeline.png","fig_f4_08_playbooks.png","fig_f4_09_approval_request.png","fig_f4_10_approval_decision.png","fig_f4_11_soar_simulation.png","fig_f4_12_replay_denied.png","fig_f4_13_incident_export.png"]
 const account='000000000000',region='us-east-1'
 const starts=Array.from({length:9},(_,i)=>new Date(Date.UTC(2026,10,10,8,i*5)).toISOString())
@@ -25,12 +25,12 @@ async function shot(p:Page,n:number,formats=false){
  const inputs=p.locator('.ops :is(input,textarea,select):visible')
  for(const input of await inputs.all())await expect(input).toHaveAccessibleName(/\S/)
  const name=names[n-1]
- await p.screenshot({path:dir+'captures/'+name,animations:'disabled',fullPage:n!==21})
+ if(process.env.CS_PFA!=='1')await p.screenshot({path:dir+'captures/'+name,animations:'disabled',fullPage:n!==21})
  if(!formats||process.env.CS_QUICK)return
  for(const [width,height] of [[1920,1080],[1536,864],[1366,768],[820,1180],[390,844]]){
   await p.setViewportSize({width,height})
   await stable(p)
-  await p.screenshot({path:dir+'responsive/'+width+'_'+name,animations:'disabled',fullPage:true})
+  if(process.env.CS_PFA!=='1')await p.screenshot({path:dir+'responsive/'+width+'_'+name,animations:'disabled',fullPage:true})
   expect(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),name+' '+width).toBeLessThanOrEqual(0)
  }
  await p.setViewportSize({width:1440,height:900})
@@ -169,7 +169,7 @@ export function operations(enter:(p:Page,role:string)=>Promise<void>,key:string)
    await send(p,'Enregistrer','/notes',409)
    await expect(p.getByText(/Conflit de version/)).toBeVisible()
    await go(p,'/playbooks')
-   await expect(p.locator('.tiles .panel')).toHaveCount(5);await shot(p,22,true)
+   await expect(p.locator('.tiles .panel')).toHaveCount(8);await shot(p,22,true)
    await go(p,'/'+path)
    await shot(p,20)
    await p.locator('.timeline').last().scrollIntoViewIfNeeded()

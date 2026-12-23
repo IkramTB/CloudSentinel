@@ -60,7 +60,7 @@ function OperatorPanels({filter,catalog=false}:{filter:string,catalog?:boolean})
  return catalog?<><Panel title="Sources enregistrées" wide aside={<Status ready={false}/>}>
  <Result q={sources}>{s=><><div className="sources">{s.sources.map(x=><div key={x.id}><Radio size={15}/><span>{x.id}<small>{x.kind}</small></span><Badge text={x.id==='wazuh'?(s.wazuh_readiness?'ok':'error'):s.runs.find(r=>r.source===x.id)?.status??'Inconnu'}/></div>)}</div><small>Dernier état parmi les dix exécutions disponibles · Wazuh {s.wazuh_readiness?'prêt':'indisponible'}</small></>}</Result>
  </Panel></>:<>
- <Panel title="Incidents visibles" aside={<FolderOpen size={17}/>}>
+ <Panel title="Incidents visibles" aside={<Link className="more" to="/response"><FolderOpen size={17}/> SOAR</Link>}>
  <Result q={incidents}>{r=><p className="line">Statut OPEN <b>{r.status.find(s=>s.status==='OPEN')?.count??0}</b></p>}</Result>
  <Result q={metrics}>{({durations:d})=><><p className="line">MTTA · {d.mtta_eligible} éligibles <b>{c.duration(d.mtta_seconds)}</b></p><p className="line">MTTR · {d.mttr_eligible} éligibles <b>{c.duration(d.mttr_seconds)}</b></p><small>Délais sur la période sélectionnée</small>
  <div className="spark"><span>Créations · {metrics.data?.buckets.reduce((sum,b)=>sum+b.counts.created_at,0)}</span>
@@ -195,6 +195,8 @@ function Overview({op}:{op:boolean}){
    {op&&stats.data?.cloud&&<Panel title="Inventaire Cloud" aside={<Cloud size={17}/>}>
     <div className="cloudNumbers"><div><b>{stats.data.cloud.inventoried_assets}</b>Actifs</div><div><b>{stats.data.cloud.recorded_findings}</b>Observations</div></div>
     <small>Global · simulations incluses</small>
+    <div className="line"><Link className="more" to="/cloud/behavior">Analyse ML →</Link>
+    <Link className="more" to="/intelligence">IOC et réputation →</Link></div>
    </Panel>}
    {op?<OperatorPanels filter={filter}/>:<Panel title="Historique d’activité" aside={<small>Wazuh</small>}>
     <Result q={latest}>{r=>r.items.length?r.items.map(x=><div className="observation" key={x.id}>

@@ -1,4 +1,4 @@
-"""Dossiers dédiés aux cinq parcours navigateur. Exclusivement sur copie privée."""
+"""Dossiers de la campagne F6 historique, exclusivement sur copie privée."""
 from contextlib import closing
 import sqlite3
 from app.api.incidents import Create, Transition
@@ -14,6 +14,8 @@ def prepare(copy):
         analyst = {"id": db.execute("SELECT id FROM security_users WHERE username='soc-analyst'").fetchone()[0],
                    "role": "analyst"}
         for name, book in CATALOG.items():
+            if name not in {"auth-failures","windows-registry","security-group","bucket-exposure","iam-change"}:
+                continue
             if name == "windows-registry":
                 links = {"detection_ids": [db.execute("SELECT id FROM detections WHERE rule_id='CS-FIM-001' LIMIT 1").fetchone()[0]]}
             else:

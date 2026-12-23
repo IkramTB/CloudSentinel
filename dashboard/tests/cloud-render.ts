@@ -2,10 +2,11 @@ import {test,expect,type Page} from '@playwright/test'
 import {mkdirSync,writeFileSync} from 'node:fs'
 
 const finalPfa=process.env.CS_PFA==='1'
-const dir=finalPfa?'../reports/final_project/chrome/':'../reports/frontend/diagnostic_cloud/'
+const dir=finalPfa?'../reports/cloture_pfa/e2e/chrome/':'../reports/frontend/diagnostic_cloud/'
 const main='http://127.0.0.1:5173'
 const isolated='http://127.0.0.1:18081'
 const groups=[
+ ['/intelligence','Threat Intelligence'],
  ['/cloud','Cloud Overview'],['/cloud/assets','Cloud Assets'],['/cloud/posture','Cloud Posture'],
  ['/cloud/collections','Collectes Cloud'],['/cloud/sources','Data Sources'],['/cloud/imports','Imports Cloud'],
  ['/cloud/behavior','Behavioral Analytics'],['/response','Incidents Overview'],['/incidents','Incidents'],
@@ -59,7 +60,7 @@ export function cloudRender(key:string){
   p.on('requestfailed',r=>{if(r.failure()?.errorText!=='net::ERR_ABORTED')errors.push('network '+new URL(r.url()).pathname)})
   const cdp=await context.newCDPSession(p)
   async function capture(name:string){
-   if(!finalPfa)return
+   if(!finalPfa||!['soc-admin','mitre','detections','details'].includes(name))return
    await p.evaluate(()=>document.fonts.ready)
    await p.mouse.move(1,1)
    await p.waitForTimeout(400)
@@ -126,7 +127,7 @@ export function cloudRender(key:string){
      }
     }
     if(role!=='admin')await expect(p.locator('aside a[href="/admin"]')).toHaveCount(0)
-    if(role==='observer')await expect(p.locator('aside a[href="/cloud"]')).toHaveCount(0)
+    if(role==='observer')await expect(p.locator('aside a[href="/cloud"],aside a[href="/intelligence"]')).toHaveCount(0)
     await p.getByRole('button',{name:'Déconnexion'}).click()
     await loginPage(p)
    }

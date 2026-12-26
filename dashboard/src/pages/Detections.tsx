@@ -57,7 +57,18 @@ export function Details(){
  return <div className="workspace details"><Link className="back" to="/detections"><ArrowLeft size={16}/>Détections</Link>
  <Result q={q}>{d=><><SectionHeader title={'Détection #'+d.id} subtitle={d.rule_name??d.rule_id}><div className="actions"><Badge text={d.severity}/> <Link to={'/incidents/new?detection='+d.id}>Créer un incident</Link></div></SectionHeader>
  <div className="board"><Panel title="Contexte et provenance"><dl>{Object.entries({'Règle':d.rule_id,'Description':d.description,'Catégorie':d.category,'Statut':d.status,'Source':d.source,'Actif · ID agent':d.agent_id,'Première observation':date(d.first_seen),'Dernière observation':date(d.last_seen),'Occurrences':d.occurrence_count}).map(([k,v])=><div className="line" key={k}><dt>{k}</dt><dd>{k==='Statut'&&v?<StatusBadge text={String(v)}/>:v??'Non renseigné'}</dd></div>)}</dl></Panel>
- <ActivityCard title="Analyse du risque"><Gauge value={d.risk_score??null} label="Risque de la détection sur 100"/><p>Score en points · {d.score_version??'historique non versionné'}</p><div className="line">MITRE ATT&CK <b>{techniqueIds(d.mitre_json).join(', ')||'Indéterminé'}</b></div><h3>Facteurs de risque</h3><p>{d.factors==null?'Aucun facteur fourni pour expliquer ce score.':JSON.stringify(d.factors)}</p></ActivityCard>
+ <ActivityCard title="Analyse du risque"><Gauge value={d.risk_score??null} label="Risque de la détection sur 100"/><p>Score historique enregistré · {d.score_version??'version non conservée'}</p><div className="line">MITRE ATT&CK <b>{techniqueIds(d.mitre_json).join(', ')||'Indéterminé'}</b></div><h3>Facteurs de risque</h3>
+ {d.factors!=null?<p>Facteurs historiques · {JSON.stringify(d.factors)}</p>:d.reconstructed_risk?
+ <section><strong>Facteurs reconstruits · formule {d.reconstructed_risk.formula_version}</strong>
+ <p>Calcul compatible avec le score enregistré. Les facteurs d’origine ne sont pas archivés.</p>
+ <dl>{Object.entries({
+  'Règle (70 %)':d.reconstructed_risk.factors.rule_score*0.70,
+  'Sévérité (30 %)':d.reconstructed_risk.factors.severity_score*0.30,
+  'Bonus occurrences':d.reconstructed_risk.factors.occurrence_bonus,
+  'Bonus anomalie':d.reconstructed_risk.factors.anomaly_bonus,
+  'Bonus actif':d.reconstructed_risk.factors.asset_criticality_bonus
+ }).map(([k,v])=><div className="line" key={k}><dt>{k}</dt><dd>{v.toLocaleString('fr-FR')} pts</dd></div>)}</dl>
+ </section>:<p>Aucun facteur historique ni reconstruction vérifiable.</p>}</ActivityCard>
  <Panel title="Événements sources" wide aside={<small>{d.evidence_truncated?'100 premières preuves affichées':d.evidence.length+(d.evidence.length===1?' preuve':' preuves')}</small>}>
  <Link className="more" to={'/intelligence?detection='+id}>Indicateurs associés · Threat Intelligence</Link>
  {d.evidence.length?d.evidence.map((e,i)=><div className="line" key={i}><span>{e.source_event_id}</span><b>{date(e.event_timestamp)}</b></div>):<Empty/>}</Panel></div></>}</Result></div>

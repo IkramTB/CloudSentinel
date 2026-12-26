@@ -14,6 +14,9 @@ export const metrics=z.object({buckets:z.array(z.object({start:str,counts:z.obje
 const row=z.object({id:count,rule_id:str,rule_name:opt,severity:str,category:opt,risk_score:n.nullish(),agent_id:opt,first_seen:opt,last_seen:opt,status:opt,occurrence_count:count.optional()})
 export const detections=z.object({items:z.array(row),total:count.optional()})
 export const detail=row.extend({username:opt,source:str,score_version:opt,mitre_json:opt,factors:z.unknown(),description:opt,
+ reconstructed_risk:z.object({formula_version:str,risk_score:n,factors:z.object({
+  rule_score:n,severity_score:n,occurrence_bonus:n,anomaly_bonus:n,asset_criticality_bonus:n
+ })}).nullish(),
  evidence:z.array(z.object({source_event_id:str,event_timestamp:opt})),evidence_truncated:z.boolean()})
 export function techniqueIds(raw?:string|null):string[]{
  try{const item=JSON.parse(raw??'null');return (Array.isArray(item)?item:[item?.technique_id]).filter(v=>typeof v==='string'&&/^T\d{4}(\.\d{3})?$/.test(v))}catch{return []}

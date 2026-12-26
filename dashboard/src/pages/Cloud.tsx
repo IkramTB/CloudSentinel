@@ -1,3 +1,4 @@
+import {postureLabel} from '../services/postureLabels'
 import {useState} from 'react'
 import {Link,useParams,useSearchParams} from 'react-router'
 import {Database,Server,UserRound,Cloud} from 'lucide-react'
@@ -34,7 +35,7 @@ export function Findings({rows}:{rows:Finding[]}){
  return <Panel title="Observations CSPM" aside={<small>{shown.length} observations après filtrage des données chargées</small>}>
  <div className="actions"><select aria-label="Résultat" value={status} onChange={e=>{page(0);filter(e.target.value)}}><option value="">Tous les résultats</option>{['FAIL','PASS','UNKNOWN'].map(x=><option key={x}>{x}</option>)}</select>
  <select aria-label="Service CSPM" value={service} onChange={e=>{page(0);choose(e.target.value)}}><option value="">Tous les services</option>{Array.from(new Set(rows.map(x=>x.service))).map(x=><option key={x}>{x}</option>)}</select></div>
- <Grid rows={shown.slice(offset,offset+10)} headers={['Contrôle','Ressource','Résultat','Sévérité','Observation','Justification']} render={x=>[<><b>{x.control}</b><small>{x.service.toUpperCase()} · {x.source}</small></>,x.resource_id,<span className={'chip '+x.status}>{x.status}</span>,<Badge text={x.severity}/>,date(x.observed_at),<details><summary>{String(x.payload.title??'Preuves')}</summary><p>{String(x.payload.remediation??'Aucune recommandation fournie')}</p><pre>{clean(x.payload)}</pre></details>]}/>
+ <Grid rows={shown.slice(offset,offset+10)} headers={['Contrôle','Ressource','Résultat','Sévérité','Observation','Justification']} render={x=>[<><b>{x.control}</b><small>{postureLabel(x.control,x.status).title}</small><small>{x.service.toUpperCase()} · {x.source}</small></>,x.resource_id,<span className={'chip '+x.status}>{x.status}</span>,<Badge text={x.severity}/>,date(x.observed_at),<details><summary>{postureLabel(x.control,x.status).reason}</summary>{x.status!=='PASS'&&<p>{String(x.payload.remediation??'Aucune recommandation fournie')}</p>}<small>Observation brute · titre historique du contrôle</small><pre>{clean(x.payload)}</pre></details>]}/>
  <Pager offset={offset} set={page} more={shown.length>offset+10}/></Panel>
 }
 export function RunHistory(){

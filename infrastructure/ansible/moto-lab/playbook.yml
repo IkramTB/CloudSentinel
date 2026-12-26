@@ -1,0 +1,36 @@
+---
+- name: Provisionnement CloudSentinel sur Moto local
+  hosts: lab
+  gather_facts: false
+
+  vars:
+    backend_dir: "{{ playbook_dir }}/../../../backend"
+    ansible_python_interpreter: "{{ backend_dir }}/.venv/bin/python"
+
+  environment:
+    AWS_EC2_METADATA_DISABLED: "true"
+    PYTHONDONTWRITEBYTECODE: "1"
+
+  tasks:
+    - name: Provisionner les ressources IAM S3 et EC2
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_python_interpreter }}"
+          - "-B"
+          - "{{ playbook_dir }}/provision.py"
+          - "{{ item }}"
+          - "{{ ansible_check_mode | ternary('plan', 'apply') }}"
+      loop:
+        - iam
+        - s3
+        - ec2
+      register: result
+      check_mode: false
+      changed_when: (result.stdout | from_json).changed
+
+    - name: Afficher les preuves du provisionnement
+      ansible.builtin.debug:
+        msg: "{{ item.stdout | from_json }}"
+      loop: "{{ result.results }}"
+      loop_control:
+        label: "{{ item.item }}"

@@ -25,6 +25,7 @@ class CloudTrailResource(BaseModel):
 
 
 class CloudTrailRecord(BaseModel):
+    requestParameters: dict | None = None
     eventID: Identifier
     eventTime: datetime
     eventSource: Identifier
@@ -91,6 +92,55 @@ def scope(provenance: str, account: str, region: str) -> str:
     return f"{provenance}:{account}:{region}"
 
 
+
+def sensitive_ingress(params):
+    if not isinstance(params, dict):
+        return False
+
+    def items(value):
+        if isinstance(value, dict):
+            value = value.get("items", [])
+        return value if isinstance(value, list) else []
+
+    permissions = items(params.get("ipPermissions"))
+
+    if "ipProtocol" in params:
+        permissions = permissions + [params]
+
+    for rule in permissions:
+        if not isinstance(rule, dict):
+            continue
+
+        protocol = str(rule.get("ipProtocol", "")).lower()
+        start = rule.get("fromPort")
+        end = rule.get("toPort")
+
+        sensitive = protocol == "-1" or (
+            protocol in ("tcp", "6")
+            and type(start) is int
+            and type(end) is int
+            and any(start <= port <= end for port in (22, 3389))
+        )
+
+        if not sensitive:
+            continue
+
+        ranges = (
+            items(rule.get("ipRanges"))
+            + items(rule.get("ipv6Ranges"))
+            + [rule]
+        )
+
+        for entry in ranges:
+            if isinstance(entry, dict) and (
+                entry.get("cidrIp") == "0.0.0.0/0"
+                or entry.get("cidrIpv6") == "::/0"
+            ):
+                return True
+
+    return False
+
+
 def cloudtrail_batches(body: CloudTrailImport) -> list[Batch]:
     now = utc(datetime.now(timezone.utc))
     batches = {}
@@ -108,6 +158,15 @@ def cloudtrail_batches(body: CloudTrailImport) -> list[Batch]:
             "outcome": "failure" if item.errorCode else "success",
             "provider": "aws", "provenance": body.provenance,
         })
+
+        if (
+            item.eventSource == "ec2.amazonaws.com"
+            and item.eventName == "AuthorizeSecurityGroupIngress"
+            and not item.errorCode
+            and sensitive_ingress(item.requestParameters)
+        ):
+            batch.events[-1]["network_sensitive_ingress"] = True
+
     return list(batches.values())
 
 

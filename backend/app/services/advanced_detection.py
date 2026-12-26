@@ -15,7 +15,80 @@ SIGNATURES = {
     ("s3", "PutBucketPolicy"): ("CS-CLOUD-ACT-001", "Modification de politique S3"),
     ("iam", "AttachRolePolicy"): ("CS-CLOUD-ACT-002", "Attachement de politique à un rôle IAM"),
     ("iam", "PutRolePolicy"): ("CS-CLOUD-ACT-003", "Modification de politique intégrée à un rôle IAM"),
+    ("iam", "CreateUser"): ("CS-CLOUD-ACT-004", "Creation utilisateur IAM"),
+    ("iam", "CreateAccessKey"): ("CS-CLOUD-ACT-005", "Creation cle acces IAM"),
+    ("iam", "AttachUserPolicy"): ("CS-CLOUD-ACT-006", "Attachement politique utilisateur IAM"),
+    ("iam", "PutUserPolicy"): ("CS-CLOUD-ACT-007", "Modification politique utilisateur IAM"),
+    ("iam", "AddUserToGroup"): ("CS-CLOUD-ACT-008", "Ajout utilisateur a un groupe IAM"),
+    ("cloudtrail", "StopLogging"): ("CS-CLOUD-ACT-012", "Arret journalisation CloudTrail"),
+    ("cloudtrail", "DeleteTrail"): ("CS-CLOUD-ACT-013", "Suppression Trail CloudTrail"),
 }
+
+
+CONTEXTUAL_SIGNATURES = {
+    ("iam", "ListUsers"): (
+        "CS-CLOUD-ACT-009", "Enumeration repetee des utilisateurs IAM"),
+    ("iam", "ListRoles"): (
+        "CS-CLOUD-ACT-010", "Enumeration repetee des roles IAM"),
+    ("s3", "GetObject"): (
+        "CS-CLOUD-ACT-011", "Lectures repetees des objets S3"),
+    ("ec2", "RunInstances"): (
+        "CS-CLOUD-ACT-014", "Creations repetees instances EC2"),
+    ("ec2", "AuthorizeSecurityGroupIngress"): (
+        "CS-CLOUD-ACT-015", "Exposition reseau SSH ou RDP"),
+}
+
+CONTEXT_THRESHOLDS = {
+    ("iam", "ListUsers"): 5,
+    ("iam", "ListRoles"): 5,
+    ("s3", "GetObject"): 10,
+    ("ec2", "RunInstances"): 3,
+}
+
+
+def contextual_signature(connection, event, stamp):
+    key = (event["service"], event["event_type"])
+
+    if event["outcome"] != "success":
+        return None, None
+
+    if key == ("ec2", "AuthorizeSecurityGroupIngress"):
+        payload = json.loads(event["payload_json"])
+        if payload.get("network_sensitive_ingress") is True:
+            return CONTEXTUAL_SIGNATURES[key], {
+                "event_ids": [event["id"]],
+                "public_sensitive_ingress": True,
+            }
+        return None, None
+
+    threshold = CONTEXT_THRESHOLDS.get(key)
+
+    if not threshold or not event["principal_id"]:
+        return None, None
+
+    rows = connection.execute("""
+        SELECT id FROM cloud_events
+        WHERE scope=? AND principal_id=? AND source=?
+          AND service=? AND event_type=?
+          AND outcome='success'
+          AND event_at>=? AND event_at<=?
+        ORDER BY event_at DESC, id DESC
+        LIMIT ?
+    """, (
+        event["scope"], event["principal_id"], event["source"],
+        *key, utc(stamp - WINDOW), utc(stamp), threshold,
+    )).fetchall()
+
+    if len(rows) < threshold:
+        return None, None
+
+    return CONTEXTUAL_SIGNATURES[key], {
+        "threshold": threshold,
+        "matched_at_least": len(rows),
+        "window_seconds": 300,
+        "event_ids": [row["id"] for row in rows],
+    }
+
 
 
 class InvalidAnalysis(ValueError):
@@ -211,13 +284,19 @@ def evaluate(event_id):
         if event is None:
             raise MissingObservation()
         stamp = datetime.fromisoformat(event["event_at"])
+
         rule = signature(event)
+        contextual, evidence = contextual_signature(
+            connection, event, stamp
+        )
+        rule = rule or contextual
         behavior, baseline = anomaly(connection, event, stamp)
         correlation = wazuh_context(connection, event, stamp) if rule else None
         context = asset_context(connection, event)
         score, factors = risk(rule, behavior, correlation, context)
         payload = {
             "formula_version": "2.0-cloud", "signature": rule,
+            "contextual_evidence": evidence,
             "anomaly": behavior, "correlation": correlation, "context": context, "factors": factors,
             "event": {"source": event["source"], "scope": event["scope"], "event_at": event["event_at"]},
             "correlation_rule": "CS-MULTI-001" if correlation else None,

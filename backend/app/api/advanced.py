@@ -120,7 +120,7 @@ async def analyze_ml(request: Request, user: Administrator):
 @router.get("/catalog")
 def catalog(user: CloudUser):
     return {"signatures": [{"service": service, "action": action, "id": rule_id, "name": name}
-                           for (service, action), (rule_id, name) in engine.SIGNATURES.items()],
+                           for (service, action), (rule_id, name) in (engine.SIGNATURES | engine.CONTEXTUAL_SIGNATURES).items()],
             "correlation": "CS-MULTI-001", "formula_version": "2.0-cloud"}
 
 

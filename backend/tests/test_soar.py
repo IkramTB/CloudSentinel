@@ -37,6 +37,47 @@ def enrich():
         dict(kind="ip", value="192.0.2.8", status="malicious", expires=int(time.time())+600)]))
 
 
+def test_targeted_review_only_one_no_email(workflow, monkeypatch):
+    c, admin = workflow
+    ident = evidence(80)
+    with database.get_connection() as db:
+        db.execute("""INSERT INTO detections(fingerprint,rule_id,rule_name,severity,risk_score,
+            status,occurrence_count,first_seen,last_seen)
+            SELECT 'other',rule_id,rule_name,severity,risk_score,status,occurrence_count,
+            first_seen,last_seen FROM detections WHERE id=?""", (ident,))
+    monkeypatch.setattr(soar, "notify", lambda *args: pytest.fail("external notification"))
+    path = f"{REVIEW}/{ident}"
+    assert c.post(path).status_code == 401
+    add_user(c, "analyst", "target-analyst", admin)
+    assert c.post(path, headers=sign_in(c, "target-analyst")).status_code == 403
+    assert c.post(REVIEW+"/0", headers=admin).status_code == 422
+    for n in (1, 0):
+        result = c.post(path, headers=admin)
+        assert result.json() == {"examined": 1, "created": n, "duplicates": 1-n}
+    assert c.get(BOX, headers=admin).json()["unread"] == 1
+    with database.get_connection() as db:
+        assert db.execute("SELECT count(*) FROM security_audit WHERE event=? AND status=200",
+                          (f"soar.target.{ident}.finished",)).fetchone()[0] == 2
+
+
+@pytest.mark.parametrize("count,score", [(6,81), (8,83.5)])
+def test_reconstructed_detail(workflow, count, score):
+    c, admin = workflow
+    ident = fixture_detection()
+    with database.get_connection() as db:
+        db.execute("""UPDATE detections SET rule_id='CS-AUTH-001',severity='high',
+            message='Description test',risk_score=?,occurrence_count=? WHERE id=?""", (score,count,ident))
+    path = f"/api/detections/{ident}"
+    item = c.get(path, headers=admin).json()
+    assert item["description"] == "Description test"
+    assert item["factors"] is None and item["score_version"] is None
+    assert item["reconstructed_risk"]["risk_score"] == item["risk_score"] == score
+    with database.get_connection() as db:
+        db.execute("UPDATE detections SET risk_score=42 WHERE id=?", (ident,))
+    item = c.get(path, headers=admin).json()
+    assert item["risk_score"] == 42 and item["reconstructed_risk"] is None
+
+
 def test_context_gates_and_simulation(workflow):
     c, admin = workflow
     ident = evidence()

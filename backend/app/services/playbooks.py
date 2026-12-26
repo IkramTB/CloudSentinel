@@ -47,3 +47,24 @@ CATALOG = {item.id: item for item in (
              selectors=("CS-CLOUD-ACT-002", "CS-CLOUD-ACT-003"), evidence="rule",
              steps=("Examiner le principal et la modification", "Vérifier l'autorisation métier", "Recommander une revue IAM")),
 )}
+
+
+# Remediation effective distincte des simulations existantes.
+CATALOG["s3-lab-remediation"] = Playbook(
+    id="s3-lab-remediation",
+    name="Remediation S3 - laboratoire Moto",
+    version=1,
+    source="cloud",
+    selectors=("CS-CSPM-S3-01",),
+    evidence="posture",
+    risk="sensitive",
+    steps=(
+        "Verifier la ressource et la configuration initiale",
+        "Obtenir une approbation independante",
+        "Activer les quatre protections publiques S3",
+        "Retirer la politique publique de demonstration",
+        "Verifier et journaliser la configuration finale",
+    ),
+    expected="Correction S3 verifiee dans Moto",
+    limit="Moto loopback et bucket dedie uniquement",
+)

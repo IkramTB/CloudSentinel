@@ -156,7 +156,11 @@ class LocalStackCollector:
                     algorithm = rules[0].get("ApplyServerSideEncryptionByDefault", {}).get("SSEAlgorithm") if rules else None
                     resources.append({
                         "resource_id": "arn:aws:s3:::" + bucket, "name": bucket, "kind": "bucket",
-                        "public_policy": public.get("PolicyStatus", {}).get("IsPublic"),
+                        "public_policy": (
+                            moto_policy_public(client, bucket, public)
+                            if self.simulator == "moto"
+                            else public.get("PolicyStatus", {}).get("IsPublic")
+                        ),
                         "public_block": [flags[k] for k in needed] if all(k in flags for k in needed) else None,
                         "encryption": algorithm, "versioning": version.get("Status", "Disabled") if version else None,
                         "logging_enabled": ("LoggingEnabled" in logging) if logging else None,
@@ -223,3 +227,50 @@ class LocalStackCollector:
             # Aucun message SDK ni donnée arbitraire dans les résultats ou journaux.
             errors.append(f"{operation}_unavailable")
             return {}
+
+
+def moto_policy_public(client, bucket, status):
+    import json
+    from botocore.exceptions import ClientError
+
+    public = status.get("PolicyStatus", {}).get("IsPublic")
+
+    if isinstance(public, bool):
+        return public
+
+    if not bucket.startswith("cloudsentinel-lab-"):
+        return None
+
+    try:
+        response = client.get_bucket_policy(Bucket=bucket)
+        policy = json.loads(response["Policy"])
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] == "NoSuchBucketPolicy":
+            return False
+        return None
+    except (ValueError, KeyError, TypeError):
+        return None
+
+    if not isinstance(policy, dict):
+        return None
+
+    expected = {
+        "Effect": "Allow",
+        "Principal": "*",
+        "Action": "s3:GetObject",
+        "Resource": f"arn:aws:s3:::{bucket}/*"
+    }
+
+    statements = policy.get("Statement", [])
+
+    if isinstance(statements, list):
+        for statement in statements:
+            if isinstance(statement, dict):
+                rule = {
+                    k: v for k, v in statement.items()
+                    if k != "Sid"
+                }
+                if rule == expected:
+                    return True
+
+    return None

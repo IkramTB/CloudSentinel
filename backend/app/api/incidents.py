@@ -101,6 +101,22 @@ def mark(identifier: Identifier, body: Receipt, request: Request, user: Administ
     return result
 
 
+@router.post("/soar/review/{detection_id}")
+def review_one(detection_id: Positive, request: Request, user: Administrator):
+    """Réévaluer une seule détection ouverte, sans courriel ni action externe."""
+    rid = request.state.request_id
+    request.app.state.ingestion.check(str(user["id"]))
+    event = f"soar.target.{detection_id}"
+    accounts.audit(event + ".started", 202, rid, user["id"])
+    status = 500
+    try:
+        result = read(soar.process, user, rid, ids=[detection_id], allow_email=False)
+        status = 200
+        return result
+    finally:
+        accounts.audit(event + ".finished", status, rid, user["id"])
+
+
 @router.post("/soar/review")
 def review(request: Request, user: Administrator):
     rid = request.state.request_id
@@ -200,6 +216,22 @@ def reject(identifier: Identifier, body: Decision, request: Request, user: Admin
 @router.post("/response/approvals/{identifier}/simulate")
 def simulate(identifier: Identifier, request: Request, user: Operator):
     return read(incident_response.decision, identifier, user, request.state.request_id, "SIMULATED")
+
+
+@router.post("/response/approvals/{identifier}/execute")
+def execute_remediation(
+    identifier: Identifier,
+    request: Request,
+    user: Administrator
+):
+    from app.services import remediation_response
+
+    return read(
+        remediation_response.execute,
+        identifier,
+        user,
+        request.state.request_id
+    )
 
 
 @router.get("/dashboard/incidents")

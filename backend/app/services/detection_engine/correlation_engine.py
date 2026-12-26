@@ -3,6 +3,8 @@ from datetime import datetime, timezone
 from typing import Any
 import hashlib
 
+AUTH_RULE_SCORE = 75
+
 
 class CorrelationEngine:
     """
@@ -150,7 +152,7 @@ class CorrelationEngine:
                         "rule_name": "Repeated Authentication Failures",
                         "category": "authentication",
                         "severity": "high",
-                        "risk_score": 75,
+                        "risk_score": AUTH_RULE_SCORE,
                         "agent_id": agent_id,
                         "username": username,
                         "occurrence_count": len(matching_events),

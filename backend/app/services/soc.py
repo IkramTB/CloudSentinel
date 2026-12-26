@@ -3,6 +3,8 @@ from datetime import datetime, timedelta, timezone
 from contextlib import contextmanager
 
 from app.services import database
+from app.services.detection_engine.correlation_engine import AUTH_RULE_SCORE
+from app.services.detection_engine.risk_scorer import RiskScorer
 from app.services.cloud_store import CloudNotReady
 
 
@@ -114,7 +116,7 @@ def detail(identifier):
     with connection() as db:
         found = rows(db, """
             SELECT id,rule_id,rule_name,category,severity,risk_score,first_seen,last_seen,agent_id,username,
-                   mitre_json,status,occurrence_count FROM detections WHERE id=?
+                   mitre_json,status,occurrence_count,message AS description FROM detections WHERE id=?
         """, (identifier,))
         if not found:
             return None
@@ -122,7 +124,16 @@ def detail(identifier):
             SELECT source_event_id,event_timestamp FROM detection_events
             WHERE detection_id=? ORDER BY event_timestamp DESC,id DESC LIMIT 101
         """, (identifier,))
-        return {**found[0], "source": "wazuh", "score_version": None, "factors": None,
+        item = found[0]
+        # The v7 schema stores the score, not the inputs used at ingestion.
+        reconstructed = None
+        if (item["rule_id"] == "CS-AUTH-001" and item["severity"] == "high"
+                and (item["occurrence_count"] or 0) >= 5):
+            candidate = RiskScorer().score({**item, "risk_score": AUTH_RULE_SCORE})
+            if candidate["risk_score"] == item["risk_score"]:
+                reconstructed = candidate
+        return {**item, "source": "wazuh", "score_version": None, "factors": None,
+                "reconstructed_risk": reconstructed,
                 "evidence": evidence[:100], "evidence_truncated": len(evidence)>100}
 
 

@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from fastapi import HTTPException
 
-from app.services import incidents
+from app.services import incidents, s3_remediation
 from app.services.playbooks import CATALOG
 
 
@@ -27,6 +27,39 @@ def matches(db, proofs, playbook):
 
 def proof_scope(db, incident_id, playbook):
     proofs = incidents.evidence(db, incident_id)
+
+    if playbook.id == "s3-lab-remediation":
+        entry = db.execute(
+            "SELECT payload FROM incident_timeline "
+            "WHERE incident_id=? AND kind='cspm.created'",
+            (incident_id,)
+        ).fetchone()
+
+        origin = json.loads(entry[0]) if entry else {}
+        compatible = []
+
+        if origin.get("control") == "CS-CSPM-S3-01":
+            latest = db.execute("""
+                SELECT id,status FROM cloud_findings
+                WHERE source='moto' AND service='s3'
+                AND scope=? AND resource_id=? AND control=?
+                ORDER BY observed_at DESC,run_id DESC LIMIT 1
+            """, (origin["scope"], origin["resource_id"],
+                  origin["control"])).fetchone()
+
+            if (latest and latest["status"] == "FAIL"
+                    and latest["id"] == origin["finding_id"]):
+                compatible.append(latest["id"])
+
+        digest = hashlib.sha256(
+            json.dumps([proofs, origin, compatible],
+                       sort_keys=True).encode()
+        ).hexdigest()
+
+        return {"incident_id": incident_id,
+                "proofs": compatible,
+                "evidence_digest": digest}
+
     if playbook.evidence == "posture":
         entry = db.execute("SELECT payload FROM incident_timeline WHERE incident_id=? AND kind='cspm.created'",
                            (incident_id,)).fetchone()
@@ -63,6 +96,43 @@ def propose(incident_id, user, request_id, body):
             raise HTTPException(422, "Aucune preuve compatible.")
         proposal = {"scope": scope,
                     "reason": body.reason, "playbook": playbook.model_dump(mode="json")}
+        if playbook.id == "s3-lab-remediation":
+            if len(scope["proofs"]) != 1:
+                raise HTTPException(422, "Une preuve S3 unique est requise.")
+
+            finding = db.execute("""
+                SELECT * FROM cloud_findings
+                WHERE id=? AND source='moto'
+                AND service='s3'
+                AND control='CS-CSPM-S3-01'
+                AND status='FAIL'
+            """, (scope["proofs"][0],)).fetchone()
+
+            if finding is None:
+                raise HTTPException(422, "Preuve Moto incompatible.")
+
+            target = {
+                "resource_id": finding["resource_id"],
+                "account": finding["account_id"],
+                "region": finding["region"],
+            }
+
+            try:
+                before = s3_remediation.inspect(**target)
+            except s3_remediation.RemediationRefused:
+                raise HTTPException(
+                    409, "Configuration ou cible refusee."
+                ) from None
+            except Exception:
+                raise HTTPException(
+                    503, "Inspection Moto indisponible."
+                ) from None
+
+            proposal["remediation"] = {
+                "target": target,
+                "before": before,
+            }
+
         serialized = json.dumps(proposal, sort_keys=True, ensure_ascii=False)
         existing = db.execute("""
             SELECT id,proposal,requested_by FROM response_approvals
@@ -100,6 +170,10 @@ def decision(approval_id, user, request_id, action, reason=None):
             raise HTTPException(409, "État de la demande incompatible.")
         result = {"id": approval_id, "status": action}
         if action == "SIMULATED":
+            if approval["playbook"] == "s3-lab-remediation":
+                raise HTTPException(
+                    409, "Ce playbook exige une execution dediee."
+                )
             proposal = json.loads(approval["proposal"])
             playbook = CATALOG.get(approval["playbook"])
             if (not playbook or playbook.model_dump(mode="json") != proposal["playbook"]

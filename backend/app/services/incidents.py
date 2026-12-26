@@ -153,12 +153,15 @@ def history(incident_id, user, collection, limit, offset):
             """, (incident_id, limit, offset))
         if collection == "approvals":
             result = rows(db, """
-                SELECT * FROM response_approvals WHERE incident_id=?
+                SELECT a.*,
+                EXISTS(SELECT 1 FROM playbook_runs r
+                       WHERE r.approval_id=a.id) AS has_run
+                FROM response_approvals a WHERE incident_id=?
                 ORDER BY requested_at DESC,id DESC LIMIT ? OFFSET ?
             """, (incident_id, limit, offset))
             stamp = datetime.fromisoformat(now())
             for entry in result:
-                if entry["status"] in ("PENDING", "APPROVED") and datetime.fromisoformat(entry["expires_at"]) <= stamp:
+                if not entry["has_run"] and entry["status"] in ("PENDING", "APPROVED") and datetime.fromisoformat(entry["expires_at"]) <= stamp:
                     entry["status"] = "EXPIRED"
             return result
         return rows(db, f"SELECT * FROM {table} WHERE incident_id=? ORDER BY rowid DESC LIMIT ? OFFSET ?",
@@ -168,6 +171,17 @@ def history(incident_id, user, collection, limit, offset):
 def change(incident_id, user, request_id, action, body):
     with connection(True) as db:
         old = visible(db, incident_id, user)
+
+        running = db.execute("""
+            SELECT 1 FROM playbook_runs r
+            JOIN response_approvals a ON a.id=r.approval_id
+            WHERE a.incident_id=?
+            AND json_extract(r.result,'$.status')='RUNNING'
+        """, (incident_id,)).fetchone()
+
+        if running:
+            raise HTTPException(409, "Remediation en cours.")
+
         if old["version"] != body.version:
             raise HTTPException(409, "Version d'incident périmée.")
         if old["status"] in TERMINAL and action != "transition":
@@ -212,6 +226,10 @@ def change(incident_id, user, request_id, action, body):
         cancelled = db.execute("""
             UPDATE response_approvals SET status='CANCELLED'
             WHERE incident_id=? AND status IN ('PENDING','APPROVED')
+            AND NOT EXISTS (
+                SELECT 1 FROM playbook_runs r
+                WHERE r.approval_id=response_approvals.id
+            )
         """, (incident_id,)).rowcount
         if cancelled:
             payload["cancelled_approvals"] = cancelled

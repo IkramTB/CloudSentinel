@@ -64,7 +64,7 @@ def assess(row, events, windows, signals):
                 events=len(events), eligible=bool(events and score >= 70 and books))
 
 
-def process(user, rid, ids=None, archive=False):
+def process(user, rid, ids=None, archive=False, *, allow_email=True):
     from app.api.incidents import Create
     with incidents.connection() as db:
         rows = db.execute("""SELECT id,agent_id,risk_score,rule_id FROM detections
@@ -98,7 +98,7 @@ def process(user, rid, ids=None, archive=False):
         else:
             created += 1
             notices.append((result["id"], priority))
-    if notices and not archive:
+    if notices and not archive and allow_email:
         notify(notices, user, rid)
     return dict(examined=len(rows), created=created, duplicates=duplicates)
 

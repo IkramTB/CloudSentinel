@@ -53,3 +53,19 @@ build/
 
 # Indicateurs privés de Threat Intelligence
 /database/*.ioc.json
+
+# Environnements de laboratoire et preuves locales non publiables
+*.sqlite
+*.sqlite-*
+*.zip
+*.vhdx
+*.vmdk
+*.vmx
+*.eml
+/reports/backup-*/
+/reports/sauvegardes_manuelles/
+/reports/pytest-*/
+/reports/finalisation-*/
+/reports/smtp-lab-*/
+/reports/soar/remediation-*.json
+/reports/soar/validation-remediation-cspm.json

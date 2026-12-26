@@ -46,6 +46,19 @@ def add_user(client, role, username, admin):
     return response.json()
 
 
+@pytest.mark.parametrize("role", ["admin", "analyst", "observer"])
+def test_new_user_login_case_and_revocation(secured, role):
+    admin = sign_in(secured)
+    user = add_user(secured, role, " Mixed.User ", admin)
+    assert user["username"] == "mixed.user"
+    headers = sign_in(secured, " MIXED.User ")
+    me = secured.get("/api/auth/me", headers=headers).json()
+    assert (me["id"], me["role"]) == (user["id"], role)
+    assert secured.get("/api/users", headers=headers).status_code == (200 if role == "admin" else 403)
+    assert secured.post("/api/auth/logout", headers=headers).status_code == 204
+    assert secured.get("/api/auth/me", headers=headers).status_code == 401
+
+
 def test_public_health_and_default_private_routes(secured):
     for path in ("/", "/health", "/health/live"):
         assert secured.get(path).status_code == 200

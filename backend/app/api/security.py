@@ -3,7 +3,7 @@
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints, field_validator, model_validator
 
 from app.core.config import bounded_int
 from app.core.permissions import current_user, require, unauthorized
@@ -11,7 +11,7 @@ from app.services import accounts, operations
 
 router = APIRouter(prefix="/api", tags=["Sécurité"])
 Username = Annotated[str, StringConstraints(
-    to_lower=True, strip_whitespace=True, pattern=accounts.USERNAME_PATTERN,
+    pattern=accounts.USERNAME_PATTERN,
 )]
 Password = Annotated[str, StringConstraints(min_length=12, max_length=128)]
 SubmittedPassword = Annotated[str, StringConstraints(min_length=1, max_length=128)]
@@ -22,6 +22,16 @@ class Login(BaseModel):
     model_config = ConfigDict(extra="forbid")
     username: Username
     password: SubmittedPassword
+
+    @field_validator("username", mode="before")
+    @classmethod
+    def canonical_username(cls, value):
+        # StringConstraints applies its pattern before to_lower.
+        if isinstance(value, str):
+            value = value.strip()
+            if value.isascii():
+                return value.lower()
+        return value
 
 
 class CreateUser(Login):

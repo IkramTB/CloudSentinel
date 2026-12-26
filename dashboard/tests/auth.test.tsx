@@ -17,6 +17,12 @@ function success(){
 }
 afterEach(()=>{cleanup();clearSession();vi.useRealTimers();vi.unstubAllGlobals();mock.mockReset()})
 describe('Contrats simulés',()=>{
+ it('normalise uniquement l’identifiant du nouveau compte',async()=>{
+  success()
+  const password='  Test-fixture-Aa  '
+  await login('  TeSt  ',password)
+  expect(JSON.parse(mock.mock.calls[0][1].body)).toEqual({username:'test',password})
+ })
  it.each([401,403,404,422,429,502,503])('erreur HTTP %i sans corps sensible',async code=>{
   vi.stubGlobal('fetch',mock.mockResolvedValue(reply({secret:'confidentiel'},code)))
   await expect(me()).rejects.toMatchObject({status:code,message:expect.not.stringContaining('confidentiel')})

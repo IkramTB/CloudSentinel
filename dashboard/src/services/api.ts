@@ -42,7 +42,7 @@ export async function request<T>(url:string,schema:z.ZodType<T>,options:RequestI
 export const me=()=>request('/api/auth/me',member)
 export async function login(username:string,password:string){
  cache.clear()
- const response=await request('/api/auth/login',credentials,{method:'POST',body:JSON.stringify({username,password})})
+ const response=await request('/api/auth/login',credentials,{method:'POST',body:JSON.stringify({username:username.trim().toLowerCase(),password})})
  token=response.access_token
  timer=window.setTimeout(()=>clearSession('Session expirée. Reconnectez-vous.'),response.expires_in*1000)
  try{return await me()}catch(err){await logout();throw err}

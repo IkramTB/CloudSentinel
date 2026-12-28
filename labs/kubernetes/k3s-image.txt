@@ -1,0 +1,1 @@
+rancher/k3s:v1.34.13-k3s1

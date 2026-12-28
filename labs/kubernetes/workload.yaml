@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cloudsentinel-lab
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: observer
+  namespace: cloudsentinel-lab
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudsentinel-demo
+  namespace: cloudsentinel-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cloudsentinel-demo
+  template:
+    metadata:
+      labels:
+        app: cloudsentinel-demo
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: demo
+          image: busybox:1.36.1
+          command:
+            - sh
+            - -c
+            - echo "CloudSentinel Kubernetes laboratory"; sleep 3600
+          resources:
+            requests:
+              cpu: 10m
+              memory: 8Mi
+            limits:
+              cpu: 100m
+              memory: 32Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL

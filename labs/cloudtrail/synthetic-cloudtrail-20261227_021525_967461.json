@@ -1,0 +1,334 @@
+{
+  "Records": [
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "SYNTHETIC-LAB-USER",
+        "accountId": "000000000000",
+        "userName": "cloudsentinel-lab",
+        "arn": "arn:aws:iam::000000000000:user/cloudsentinel-lab"
+      },
+      "eventTime": "2026-12-27T02:13:25Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "192.0.2.10",
+      "userAgent": "CloudSentinel-Synthetic-Lab",
+      "requestParameters": null,
+      "responseElements": {
+        "ConsoleLogin": "Failure"
+      },
+      "requestID": "a771aea4-4f1c-4817-acd5-0b3d4726738b",
+      "eventID": "c2b06611-8e91-42f2-a8c3-7b1761c780bf",
+      "readOnly": false,
+      "managementEvent": true,
+      "eventCategory": "Management",
+      "eventType": "AwsConsoleSignIn",
+      "recipientAccountId": "000000000000",
+      "errorCode": "FailedAuthentication"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "SYNTHETIC-LAB-USER",
+        "accountId": "000000000000",
+        "userName": "cloudsentinel-lab",
+        "arn": "arn:aws:iam::000000000000:user/cloudsentinel-lab"
+      },
+      "eventTime": "2026-12-27T02:13:35Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "192.0.2.10",
+      "userAgent": "CloudSentinel-Synthetic-Lab",
+      "requestParameters": null,
+      "responseElements": {
+        "ConsoleLogin": "Failure"
+      },
+      "requestID": "078f79a4-afbe-4554-9f06-01d7e80d57bf",
+      "eventID": "ec8f8543-ed0c-4291-b38d-8d831c56e4b1",
+      "readOnly": false,
+      "managementEvent": true,
+      "eventCategory": "Management",
+      "eventType": "AwsConsoleSignIn",
+      "recipientAccountId": "000000000000",
+      "errorCode": "FailedAuthentication"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "SYNTHETIC-LAB-USER",
+        "accountId": "000000000000",
+        "userName": "cloudsentinel-lab",
+        "arn": "arn:aws:iam::000000000000:user/cloudsentinel-lab"
+      },
+      "eventTime": "2026-12-27T02:13:45Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "192.0.2.10",
+      "userAgent": "CloudSentinel-Synthetic-Lab",
+      "requestParameters": null,
+      "responseElements": {
+        "ConsoleLogin": "Failure"
+      },
+      "requestID": "6e2f9e18-7e67-4590-9a61-d64afe3a7f07",
+      "eventID": "386c1f2c-e8bb-42eb-b19d-73cb562b61c8",
+      "readOnly": false,
+      "managementEvent": true,
+      "eventCategory": "Management",
+      "eventType": "AwsConsoleSignIn",
+      "recipientAccountId": "000000000000",
+      "errorCode": "FailedAuthentication"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "SYNTHETIC-LAB-USER",
+        "accountId": "000000000000",
+        "userName": "cloudsentinel-lab",
+        "arn": "arn:aws:iam::000000000000:user/cloudsentinel-lab"
+      },
+      "eventTime": "2026-12-27T02:13:55Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "192.0.2.10",
+      "userAgent": "CloudSentinel-Synthetic-Lab",
+      "requestParameters": null,
+      "responseElements": {
+        "ConsoleLogin": "Failure"
+      },
+      "requestID": "6d9385ba-f19b-4e1e-9dba-eae70f74f38d",
+      "eventID": "4a4efee3-f0ed-4814-b815-8919508b7aa8",
+      "readOnly": false,
+      "managementEvent": true,
+      "eventCategory": "Management",
+      "eventType": "AwsConsoleSignIn",
+      "recipientAccountId": "000000000000",
+      "errorCode": "FailedAuthentication"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "SYNTHETIC-LAB-USER",
+        "accountId": "000000000000",
+        "userName": "cloudsentinel-lab",
+        "arn": "arn:aws:iam::000000000000:user/cloudsentinel-lab"
+      },
+      "eventTime": "2026-12-27T02:14:05Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "192.0.2.10",
+      "userAgent": "CloudSentinel-Synthetic-Lab",
+      "requestParameters": null,
+      "responseElements": {
+        "ConsoleLogin": "Failure"
+      },
+      "requestID": "0bb4ef28-cce4-4b8e-9c73-9562f50ddc38",
+      "eventID": "6aa6c90d-1e64-42a6-bf68-6c2059eda690",
+      "readOnly": false,
+      "managementEvent": true,
+      "eventCategory": "Management",
+      "eventType": "AwsConsoleSignIn",
+      "recipientAccountId": "000000000000",
+      "errorCode": "FailedAuthentication"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "SYNTHETIC-LAB-USER",
+        "accountId": "000000000000",
+        "userName": "cloudsentinel-lab",
+        "arn": "arn:aws:iam::000000000000:user/cloudsentinel-lab"
+      },
+      "eventTime": "2026-12-27T02:14:25Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "CreateAccessKey",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "192.0.2.10",
+      "userAgent": "CloudSentinel-Synthetic-Lab",
+      "requestParameters": {
+        "userName": "cloudsentinel-lab"
+      },
+      "responseElements": null,
+      "requestID": "c196c531-7b97-452f-b088-4b79b194fe99",
+      "eventID": "df8d9893-15fc-4035-a132-727935f56f3b",
+      "readOnly": false,
+      "managementEvent": true,
+      "eventCategory": "Management",
+      "eventType": "AwsApiCall",
+      "recipientAccountId": "000000000000"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "SYNTHETIC-LAB-USER",
+        "accountId": "000000000000",
+        "userName": "cloudsentinel-lab",
+        "arn": "arn:aws:iam::000000000000:user/cloudsentinel-lab"
+      },
+      "eventTime": "2026-12-27T02:14:35Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "AttachUserPolicy",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "192.0.2.10",
+      "userAgent": "CloudSentinel-Synthetic-Lab",
+      "requestParameters": {
+        "userName": "cloudsentinel-lab",
+        "policyArn": "arn:aws:iam::aws:policy/AdministratorAccess"
+      },
+      "responseElements": null,
+      "requestID": "18607bd4-b976-4d16-a437-eacf14ab5443",
+      "eventID": "e55c0904-fd61-4169-9623-fdc1e650bb90",
+      "readOnly": false,
+      "managementEvent": true,
+      "eventCategory": "Management",
+      "eventType": "AwsApiCall",
+      "recipientAccountId": "000000000000"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "SYNTHETIC-LAB-USER",
+        "accountId": "000000000000",
+        "userName": "cloudsentinel-lab",
+        "arn": "arn:aws:iam::000000000000:user/cloudsentinel-lab"
+      },
+      "eventTime": "2026-12-27T02:14:45Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "PutBucketPolicy",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "192.0.2.10",
+      "userAgent": "CloudSentinel-Synthetic-Lab",
+      "requestParameters": {
+        "bucketName": "cloudsentinel-lab-bucket",
+        "bucketPolicy": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": "*",
+              "Action": "s3:GetObject",
+              "Resource": "arn:aws:s3:::cloudsentinel-lab-bucket/*"
+            }
+          ]
+        }
+      },
+      "responseElements": null,
+      "requestID": "b4a18708-e5cd-4ad7-abc6-d273d719d92e",
+      "eventID": "17c1877a-5213-4007-b82e-75a94c2dff99",
+      "readOnly": false,
+      "managementEvent": true,
+      "eventCategory": "Management",
+      "eventType": "AwsApiCall",
+      "recipientAccountId": "000000000000"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "SYNTHETIC-LAB-USER",
+        "accountId": "000000000000",
+        "userName": "cloudsentinel-lab",
+        "arn": "arn:aws:iam::000000000000:user/cloudsentinel-lab"
+      },
+      "eventTime": "2026-12-27T02:14:55Z",
+      "eventSource": "ec2.amazonaws.com",
+      "eventName": "AuthorizeSecurityGroupIngress",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "192.0.2.10",
+      "userAgent": "CloudSentinel-Synthetic-Lab",
+      "requestParameters": {
+        "groupId": "sg-synthetic-lab",
+        "ipPermissions": {
+          "items": [
+            {
+              "ipProtocol": "tcp",
+              "fromPort": 22,
+              "toPort": 22,
+              "ipRanges": {
+                "items": [
+                  {
+                    "cidrIp": "0.0.0.0/0"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "responseElements": null,
+      "requestID": "150aacc1-4b7f-4540-aea0-4fa1fde41b88",
+      "eventID": "06d643e2-24c7-4bef-8338-462e1c150935",
+      "readOnly": false,
+      "managementEvent": true,
+      "eventCategory": "Management",
+      "eventType": "AwsApiCall",
+      "recipientAccountId": "000000000000"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "SYNTHETIC-LAB-USER",
+        "accountId": "000000000000",
+        "userName": "cloudsentinel-lab",
+        "arn": "arn:aws:iam::000000000000:user/cloudsentinel-lab"
+      },
+      "eventTime": "2026-12-27T02:15:05Z",
+      "eventSource": "cloudtrail.amazonaws.com",
+      "eventName": "StopLogging",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "192.0.2.10",
+      "userAgent": "CloudSentinel-Synthetic-Lab",
+      "requestParameters": {
+        "name": "synthetic-lab-trail"
+      },
+      "responseElements": null,
+      "requestID": "4b31167a-e291-4d39-9f36-15cd72298579",
+      "eventID": "a25e3df6-da9f-4546-b8bf-211dc7b976a1",
+      "readOnly": false,
+      "managementEvent": true,
+      "eventCategory": "Management",
+      "eventType": "AwsApiCall",
+      "recipientAccountId": "000000000000"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "SYNTHETIC-LAB-USER",
+        "accountId": "000000000000",
+        "userName": "cloudsentinel-lab",
+        "arn": "arn:aws:iam::000000000000:user/cloudsentinel-lab"
+      },
+      "eventTime": "2026-12-27T02:15:15Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "192.0.2.10",
+      "userAgent": "CloudSentinel-Synthetic-Lab",
+      "requestParameters": null,
+      "responseElements": {
+        "ConsoleLogin": "Success"
+      },
+      "requestID": "8926da25-bbbf-4f6d-80f7-0434c03a9874",
+      "eventID": "6b6a2951-7d93-4da6-a2d1-b2bc2277f2cd",
+      "readOnly": false,
+      "managementEvent": true,
+      "eventCategory": "Management",
+      "eventType": "AwsConsoleSignIn",
+      "recipientAccountId": "000000000000"
+    }
+  ]
+}

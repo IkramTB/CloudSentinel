@@ -1,5 +1,15 @@
 # Bloc 3 — Sécurisation et fiabilisation du backend
 
+## Connexion après création d’un compte — 23 décembre 2026
+
+Utiliser l’identifiant du compte, puis le mot de passe exact. React met l’identifiant en minuscules et retire les espaces périphériques. FastAPI applique désormais cette normalisation aux identifiants ASCII avant le contrôle du format, à la création comme à la connexion. Auparavant, le motif rejetait les majuscules avant la conversion Pydantic, avec un HTTP 422 avant la vérification du secret. La casse et les espaces du mot de passe restent significatifs.
+
+Pour changer de compte, utiliser Déconnexion et attendre le formulaire. La session est conservée en mémoire dans chaque onglet. Une actualisation impose une nouvelle connexion. Une readiness Wazuh dégradée ne doit pas bloquer la consultation du SOC local. Une route protégée non autorisée renvoie au SOC et l’API contrôle les droits indépendamment.
+
+En cas d’échec, relever uniquement l’heure, le statut HTTP de POST /api/auth/login puis celui de GET /api/auth/me et la route obtenue. Ne pas exporter les corps, les en-têtes ni les jetons. Un refus 401, une validation 422 et une limitation 429 correspondent à des étapes différentes. L’absence de login.denied ne prouve pas qu’aucune tentative n’a eu lieu.
+
+Sur la base principale, le compte Observateur créé via l’administration était actif et deux connexions ont réussi le 23 décembre à 15 h 07 et 15 h 08 UTC. La première a précédé le correctif. Le premier échec signalé en minuscules reste inexpliqué. Les essais de création des trois rôles utilisent une copie isolée pour éviter d’introduire des comptes de test dans la base principale. Voir backend/tests/test_security.py, dashboard/tests/auth.test.tsx et dashboard/tests/office.ts.
+
 ## Contexte et audit initial
 
 Au commit `0996bbc`, la collecte incrémentale et les commits par page étaient opérationnels. L’API n’authentifiait pas les clients et n’établissait pas de séparation entre lecture, déclenchement et administration. Les identifiants Wazuh étaient techniques et externes au dépôt, mais les deux clients permettaient la désactivation de TLS. L’exposition OpenAPI était permanente, les réponses Manager étaient peu filtrées, la santé ne sondait aucune dépendance, et les fichiers WAL/SHM n’étaient pas spécifiquement ignorés. Le bloc 3 ajoute une frontière de sécurité sans modifier les algorithmes de détecteur.

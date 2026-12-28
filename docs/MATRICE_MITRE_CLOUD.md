@@ -1,6 +1,8 @@
 # CloudSentinel - Matrice MITRE ATT&CK Cloud
 
-Date de validation : 26 decembre 2026
+Validation historique : 26 decembre 2026
+Version de correspondance proposée : cloudsentinel-mitre-2026-12-27
+Les résultats de la nouvelle recette sont consignés séparément.
 
 ## 1. Objectif
 
@@ -11,7 +13,7 @@ a partir des observations AWS CloudTrail.
 
 | Identifiant | Service | Action | Condition | Technique | Tactique |
 |---|---|---|---|---|---|---|
-| CS-CLOUD-ACT-001 | s3 | PutBucketPolicy | Operation reussie | [T1537](https://attack.mitre.org/techniques/T1537/) - Transfer Data to Cloud Account | Exfiltration |
+| CS-CLOUD-ACT-001 | s3 | PutBucketPolicy | Operation reussie | Non attribuée (changement de politique seul) | — |
 | CS-CLOUD-ACT-002 | iam | AttachRolePolicy | Operation reussie | [T1098.003](https://attack.mitre.org/techniques/T1098/003/) - Additional Cloud Roles | Persistence / Privilege Escalation |
 | CS-CLOUD-ACT-003 | iam | PutRolePolicy | Operation reussie | [T1098.003](https://attack.mitre.org/techniques/T1098/003/) - Additional Cloud Roles | Persistence / Privilege Escalation |
 | CS-CLOUD-ACT-004 | iam | CreateUser | Operation reussie | [T1136.003](https://attack.mitre.org/techniques/T1136/003/) - Cloud Account | Persistence |
@@ -20,12 +22,28 @@ a partir des observations AWS CloudTrail.
 | CS-CLOUD-ACT-007 | iam | PutUserPolicy | Operation reussie | [T1098.003](https://attack.mitre.org/techniques/T1098/003/) - Additional Cloud Roles | Persistence / Privilege Escalation |
 | CS-CLOUD-ACT-008 | iam | AddUserToGroup | Operation reussie | [T1098.003](https://attack.mitre.org/techniques/T1098/003/) - Additional Cloud Roles | Persistence / Privilege Escalation |
 | CS-CLOUD-ACT-009 | iam | ListUsers | 5 appels reussis en 300 secondes | [T1087.004](https://attack.mitre.org/techniques/T1087/004/) - Account Discovery - Cloud Account | Discovery |
-| CS-CLOUD-ACT-010 | iam | ListRoles | 5 appels reussis en 300 secondes | [T1069.003](https://attack.mitre.org/techniques/T1069/003/) - Cloud Groups | Discovery |
+| CS-CLOUD-ACT-010 | iam | ListRoles | 5 appels reussis en 300 secondes | [T1087.004](https://attack.mitre.org/techniques/T1087/004/) - Account Discovery / Cloud Account | Discovery |
 | CS-CLOUD-ACT-011 | s3 | GetObject | 10 appels reussis en 300 secondes | [T1530](https://attack.mitre.org/techniques/T1530/) - Data from Cloud Storage | Collection |
 | CS-CLOUD-ACT-012 | cloudtrail | StopLogging | Operation reussie | [T1685.002](https://attack.mitre.org/techniques/T1685/002/) - Disable or Modify Cloud Log | Defense Impairment |
 | CS-CLOUD-ACT-013 | cloudtrail | DeleteTrail | Operation reussie | [T1685.002](https://attack.mitre.org/techniques/T1685/002/) - Disable or Modify Cloud Log | Defense Impairment |
 | CS-CLOUD-ACT-014 | ec2 | RunInstances | 3 appels reussis en 300 secondes | [T1578.002](https://attack.mitre.org/techniques/T1578/002/) - Create Cloud Instance | Defense Impairment |
 | CS-CLOUD-ACT-015 | ec2 | AuthorizeSecurityGroupIngress | Ouverture publique SSH/RDP ou tous protocoles | [T1686.001](https://attack.mitre.org/techniques/T1686/001/) - Cloud Firewall | Defense Impairment |
+| CS-CLOUD-ACT-016 | signin | ConsoleLogin | Échec isolé | Non attribuée | — |
+| CS-CLOUD-ACT-017 | signin | ConsoleLogin | 5 échecs en 300 secondes | [T1110](https://attack.mitre.org/techniques/T1110/) - Brute Force (hypothèse) | Credential Access |
+| CS-K8S-001 | kubernetes | AccessForbidden | Refus RBAC | Non attribuée | — |
+| CS-K8S-002 | kubernetes | AccessForbidden | 5 refus en 300 secondes | Non attribuée | — |
+
+### Couverture du catalogue (pas un taux d'efficacité)
+
+- Catalogue avancé : 19 règles, dont 15 associées à 9 identifiants MITRE distincts.
+- Catalogue classique : 5 règles, dont 4 associées à T1110 ou T1112 ; l'échec PostgreSQL isolé n'est pas attribué.
+- Total attendu : 24 règles, 19 associées et 10 identifiants distincts (techniques et sous-techniques).
+- Le mapping est proposé sur la base des comportements observés. Il ne prouve ni la malveillance ni le succès d'une attaque.
+- ListUsers et ListRoles : T1087.004, explicitement décrits dans la source MITRE.
+- PutBucketPolicy seul ne démontre pas un transfert vers un autre compte (T1537).
+- Un refus RBAC Kubernetes ne démontre ni une élévation effective de privilèges, ni une méthode d'authentification.
+- Le catalogue est enrichi dans l'API. Les nouvelles évaluations conservent leur mapping dans les preuves ; les anciennes exposent le référentiel actuel en lecture seule.
+- La vue MITRE Wazuh demeure distincte des évaluations Cloud. Aucune migration ni réécriture des données historiques.
 
 ## 3. Resultats de validation historiques
 

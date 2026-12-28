@@ -320,3 +320,94 @@ def test_malformed_indexer_json_becomes_upstream_error():
             await client.close()
 
     asyncio.run(exercise())
+
+
+def test_postgresql_persistent_correlation(temporary_ingestion):
+    base = temporary_ingestion - timedelta(minutes=1)
+
+    def postgres_hit(i):
+        time = base + timedelta(seconds=i)
+        name = f"postgresql-{i}"
+
+        return {
+            "_id": name,
+            "_index": "wazuh-alerts-test",
+            "sort": [
+                int(time.timestamp() * 1000),
+                name,
+                "wazuh-alerts-test"
+            ],
+            "_source": {
+                "@timestamp": time.isoformat(),
+                "agent": {
+                    "id": "000",
+                    "name": "wazuh"
+                },
+                "location": "/var/ossec/logs/cloudsentinel-postgresql.log",
+                "rule": {
+                    "id": "50512",
+                    "level": 9,
+                    "groups": [
+                        "postgresql_log",
+                        "authentication_failed"
+                    ]
+                },
+                "full_log": (
+                    "[2026-12-27 00:00:00.000 UTC] "
+                    "127.0.0.1: FATAL:  "
+                    'password authentication failed for user "cloudsentinel_lab"'
+                )
+            }
+        }
+
+    client = FakeIndexer([
+        postgres_hit(i) for i in range(3)
+    ])
+
+    first = run(client)
+
+    assert first["events_processed"] == 3
+
+    with database.get_connection() as conn:
+        assert conn.execute(
+            "SELECT COUNT(*) FROM detections WHERE rule_id = ?",
+            ("CS-DB-001",)
+        ).fetchone()[0] == 3
+
+        assert conn.execute(
+            "SELECT COUNT(*) FROM pending_correlation_events WHERE status = ?",
+            ("pending",)
+        ).fetchone()[0] == 3
+
+    client.items.extend([
+        postgres_hit(3),
+        postgres_hit(4)
+    ])
+
+    second = run(client)
+
+    assert second["events_processed"] == 2
+
+    with database.get_connection() as conn:
+        counts = dict(conn.execute(
+            "SELECT rule_id, COUNT(*) FROM detections GROUP BY rule_id"
+        ).fetchall())
+
+        assert counts == {
+            "CS-DB-001": 5,
+            "CS-DB-002": 1
+        }
+
+        assert conn.execute(
+            "SELECT COUNT(*) FROM pending_correlation_events WHERE status = ?",
+            ("consumed",)
+        ).fetchone()[0] == 5
+
+        assert conn.execute(
+            "SELECT COUNT(*) FROM detection_events"
+        ).fetchone()[0] == 10
+
+    replay = run(client)
+
+    assert replay["events_new"] == 0
+    assert database.list_detections()["total"] == 6

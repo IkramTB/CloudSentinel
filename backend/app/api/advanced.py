@@ -119,9 +119,35 @@ async def analyze_ml(request: Request, user: Administrator):
 
 @router.get("/catalog")
 def catalog(user: CloudUser):
-    return {"signatures": [{"service": service, "action": action, "id": rule_id, "name": name}
-                           for (service, action), (rule_id, name) in (engine.SIGNATURES | engine.CONTEXTUAL_SIGNATURES).items()],
+    result = {"signatures": [{"service": service, "action": action, "id": rule_id, "name": name}
+                           for (service, action), (rule_id, name) in (engine.SIGNATURES | engine.CONTEXTUAL_SIGNATURES).items()] + [
+                {
+                    "service": "signin",
+                    "action": "ConsoleLogin",
+                    "id": rule[0],
+                    "name": rule[1],
+                }
+                for rule in (
+                    engine.AUTH_FAILURE_SIGNATURE,
+                    engine.AUTH_REPEAT_SIGNATURE,
+                )
+            ] + [
+                {
+                    "service": "kubernetes",
+                    "action": "AccessForbidden",
+                    "id": rule[0],
+                    "name": rule[1],
+                }
+                for rule in (
+                    engine.KUBE_FAILURE_SIGNATURE,
+                    engine.KUBE_REPEAT_SIGNATURE,
+                )
+            ],
             "correlation": "CS-MULTI-001", "formula_version": "2.0-cloud"}
+    for item in result["signatures"]:
+        item["mitre"] = engine.mitre_reference(item["id"])
+    result["mitre_mapping_version"] = engine.MITRE_MAPPING_VERSION
+    return result
 
 
 @router.get("/assessments")

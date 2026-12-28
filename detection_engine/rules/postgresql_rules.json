@@ -1,0 +1,46 @@
+{
+  "rules": [
+    {
+      "id": "CS-DB-001",
+      "name": "PostgreSQL Authentication Failure",
+      "description": "Detects a failed PostgreSQL authentication.",
+      "category": "authentication",
+      "enabled": true,
+      "conditions": {
+        "event_family": "postgresql",
+        "event_type": "50512",
+        "rule_id": "50512",
+        "event_action": "logon_failure"
+      },
+      "severity": "medium",
+      "risk_score": 50,
+      "mitre": {}
+    },
+    {
+      "id": "CS-DB-002",
+      "name": "Repeated PostgreSQL Authentication Failures",
+      "description": "Detects repeated PostgreSQL authentication failures.",
+      "category": "authentication",
+      "enabled": true,
+      "conditions": {
+        "event_family": "postgresql",
+        "event_type": "50512",
+        "minimum_occurrences": 5,
+        "time_window_seconds": 300,
+        "group_by": [
+          "agent.id",
+          "event.username",
+          "event.source_ip",
+          "location"
+        ]
+      },
+      "severity": "high",
+      "risk_score": 75,
+      "mitre": {
+        "technique_id": "T1110",
+        "technique_name": "Brute Force",
+        "tactic": "Credential Access"
+      }
+    }
+  ]
+}

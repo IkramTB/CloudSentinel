@@ -7,6 +7,10 @@ from pydantic import BaseModel, Field
 from app.core.permissions import require
 from app.services import accounts, cloud_store, cspm
 from app.services.collectors.base import SOURCES
+from app.services.collectors.kubernetes_audit import (
+    KubernetesAuditImport,
+    kubernetes_batches,
+)
 from app.services.collectors.inventory import InventoryImport, collect_inventory
 from app.services.collectors.localstack import CollectorUnavailable, LocalStackCollector
 from app.services.collectors.normalization import (
@@ -123,6 +127,20 @@ def inventory(body: InventoryImport, request: Request, user: CloudOperator):
 @router.post("/imports/cloudtrail")
 def cloudtrail(body: CloudTrailImport, request: Request, user: CloudOperator):
     return write(request, user, "cloudtrail", lambda: cloudtrail_batches(body))
+
+
+@router.post("/imports/kubernetes")
+def kubernetes_audit(
+    body: KubernetesAuditImport,
+    request: Request,
+    user: CloudOperator,
+):
+    return write(
+        request,
+        user,
+        "kubernetes",
+        lambda: kubernetes_batches(body),
+    )
 
 
 @router.post("/imports/prowler")

@@ -69,3 +69,17 @@ build/
 /reports/smtp-lab-*/
 /reports/soar/remediation-*.json
 /reports/soar/validation-remediation-cspm.json
+
+# Documents et preuves locales non publiables
+/reports/
+/captures_finales_pfa/
+/rapport-pfa/
+/rapport-pfa-backend-v3/
+
+# Fichiers sensibles supplémentaires
+*.token
+*.secret
+*.dump
+*.sql.gz
+*.tfstate
+*.tfstate.*

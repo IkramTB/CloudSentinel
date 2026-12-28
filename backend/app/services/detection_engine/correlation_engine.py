@@ -51,12 +51,21 @@ class CorrelationEngine:
         events: list[dict[str, Any]]
     ) -> list[dict[str, Any]]:
 
-        groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
+        groups: dict[tuple[str, ...], list[dict[str, Any]]] = {}
 
         for event in events:
             details = event.get("event", {})
 
-            if str(details.get("event_type")) != "4625":
+            event_type = str(details.get("event_type"))
+
+            if event_type == "4625":
+                family = "windows"
+            elif (
+                event_type == "50512"
+                and details.get("family") == "postgresql"
+            ):
+                family = "postgresql"
+            else:
                 continue
 
             agent_id = event.get("agent", {}).get("id")
@@ -66,12 +75,43 @@ class CorrelationEngine:
             if not agent_id or not username or not timestamp:
                 continue
 
-            key = (str(agent_id), str(username))
+            if family == "postgresql":
+                source_ip = details.get("source_ip")
+                location = event.get("location")
+
+                if not source_ip or not location:
+                    continue
+
+                key = (
+                    family, str(agent_id), str(username),
+                    str(source_ip), str(location)
+                )
+            else:
+                key = (family, str(agent_id), str(username))
             groups.setdefault(key, []).append(event)
 
         detections = []
 
-        for (agent_id, username), grouped_events in groups.items():
+        for key, grouped_events in groups.items():
+            family, agent_id, username = key[:3]
+
+            rule_id = (
+                "CS-DB-002"
+                if family == "postgresql"
+                else "CS-AUTH-001"
+            )
+
+            rule_name = (
+                "Repeated PostgreSQL Authentication Failures"
+                if family == "postgresql"
+                else "Repeated Authentication Failures"
+            )
+
+            context = (
+                f"{key[3]}|{key[4]}|"
+                if family == "postgresql"
+                else ""
+            )
 
             valid_events = []
 
@@ -138,7 +178,7 @@ class CorrelationEngine:
                     last_seen = matching_events[-1]["timestamp"]
 
                     fingerprint_source = (
-                        f"CS-AUTH-001|{agent_id}|{username}|"
+                        f"{rule_id}|{agent_id}|{username}|{context}"
                         f"{source_event_ids[0] if source_event_ids else first_seen}"
                     )
 
@@ -148,8 +188,8 @@ class CorrelationEngine:
 
                     detections.append({
                         "fingerprint": fingerprint,
-                        "rule_id": "CS-AUTH-001",
-                        "rule_name": "Repeated Authentication Failures",
+                        "rule_id": rule_id,
+                        "rule_name": rule_name,
                         "category": "authentication",
                         "severity": "high",
                         "risk_score": AUTH_RULE_SCORE,

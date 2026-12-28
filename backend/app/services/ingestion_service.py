@@ -227,7 +227,9 @@ class IngestionService:
                 result["duplicates"] += 1
             else:
                 raise RuntimeError("Persistance de la détection non confirmée.")
-            if detection["category"] == "authentication":
+            if detection["rule_id"] in (
+                "CS-AUTH-001", "CS-DB-002"
+            ):
                 result["correlation_events_consumed"] += database.mark_correlation_events_consumed(
                     [source["source_event_id"] for source in source_events]
                 )

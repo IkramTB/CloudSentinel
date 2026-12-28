@@ -10,6 +10,7 @@ from app.api.cloud import read
 from app.core.permissions import require
 from app.services import accounts, cloud_store, operations, soc, soc_analytics
 from app.services.collectors.base import SOURCES
+from app.services.mitre_coverage import catalog_coverage
 
 router = APIRouter(prefix="/api", tags=["Supervision SOC"])
 Reader = Annotated[dict, Depends(require("read"))]
@@ -76,6 +77,11 @@ def risk(user: Reader):
 @router.get("/dashboard/mitre")
 def mitre(user: Reader):
     return {"source": "wazuh", "items": read(soc.mitre)}
+
+
+@router.get("/dashboard/mitre/coverage")
+def mitre_coverage(user: Operator):
+    return read(catalog_coverage)
 
 
 @router.get("/dashboard/mitre/timeline")

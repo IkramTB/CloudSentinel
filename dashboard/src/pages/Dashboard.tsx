@@ -208,13 +208,33 @@ function Overview({op}:{op:boolean}){
   {op&&<OperatorPanels filter={filter} catalog/>}
  </div></>
 }
-export function Mitre(){
+function MitreCatalogueCoverage(){
+ const coverage=useApi(base+'mitre/coverage',c.mitreCoverage)
+ const labels={wazuh:'Wazuh · Windows et PostgreSQL',aws:'AWS CloudTrail',kubernetes:'Kubernetes'} as const
+ return <Panel title="Couverture MITRE ATT&CK · catalogue" wide aside={<small>Règles configurées</small>}>
+ <Result q={coverage}>{r=><>
+  <div className="strip">
+   <Kpi title="Identifiants MITRE distincts" value={r.techniques.length} hint="Techniques et sous-techniques" icon={Crosshair}/>
+   <Kpi title="Règles mappées" value={r.mapped_rules+'/'+r.total_rules} hint="Catalogue de détection" icon={ShieldCheck}/>
+   <Kpi title="Taux de règles associées" value={r.coverage_rate===null?'—':(100*r.coverage_rate).toLocaleString('fr-FR',{maximumFractionDigits:1})+' %'} hint="Hors historique" icon={Layers}/>
+   <Kpi title="Non attribuées" value={r.unmapped_rules} hint="Règles sans correspondance" icon={Activity}/>
+  </div>
+  <div className="sources">{r.sources.map(s=><div key={s.source}><span>{labels[s.source]}<small>{s.techniques.length} identifiants MITRE distincts</small></span><b>{s.mapped_rules}/{s.total_rules} règles associées</b></div>)}</div>
+  <details><summary>Afficher toutes les associations du catalogue</summary>
+   <div className="scroll"><table><thead><tr><th>Source</th><th>Règle</th><th>MITRE ATT&CK</th></tr></thead><tbody>{r.sources.flatMap(s=>s.rules.map(rule=><tr key={rule.rule_id}><td>{labels[s.source]}</td><td>{rule.rule_id}</td><td>{rule.technique??'Non attribuée'}</td></tr>))}</tbody></table></div>
+  </details>
+  <small>Correspondances configurées, non une preuve d'attaque ni un taux de couverture de l'ensemble du référentiel MITRE. Les graphiques ci-dessous restent limités aux détections Wazuh observées.</small>
+ </>}</Result></Panel>
+}
+
+export function Mitre({op=false}:{op?:boolean}={}){
  const {controls,range}=useWindow()
  const [technique,set]=useState('')
  const all=useApi(base+'mitre',c.mitre)
  const series=useApi(base+'mitre/timeline?'+params({...range(),source:'wazuh',technique}),c.techniques)
  return <div className="workspace mitre">
  <SectionHeader title="MITRE ATT&CK" subtitle="Techniques observées dans Wazuh · couverture partielle"><Toolbar><select aria-label="Technique" value={technique} onChange={e=>set(e.target.value)}><option value="">Top 20 techniques</option>{[...new Set(all.data?.items.map(x=>x.technique))].map(t=><option key={t}>{t}</option>)}</select>{controls}</Toolbar></SectionHeader>
+ {op&&<MitreCatalogueCoverage/>}
  <Result q={all}>{r=><div className="strip">
   <Kpi title="Techniques" value={new Set(r.items.map(x=>x.technique)).size} hint="Historique retourné" icon={Crosshair}/>
   <Kpi title="Règles associées" value={new Set(r.items.map(x=>x.rule_id)).size} hint="Règles distinctes" icon={ShieldCheck}/>

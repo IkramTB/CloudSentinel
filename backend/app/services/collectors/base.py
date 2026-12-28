@@ -32,6 +32,7 @@ SOURCES = {
         Source("moto", "inventory", ("iam", "s3", "ec2"), "loopback_moto"),
         Source("aws-inventory-import", "inventory", ("iam", "s3", "ec2"), "aws_service_format"),
         Source("cloudtrail-import", "telemetry", ("cloudtrail",), "aws_cloudtrail_format"),
+        Source("kubernetes-audit-import", "telemetry", ("audit",), "local_kubernetes_cluster"),
         Source("prowler-asff-import", "posture", ("json-asff",), "prowler_export"),
     )
 }

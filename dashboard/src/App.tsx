@@ -81,7 +81,7 @@ function PageShell({user}:{user:User}){
  {profile?<><h2>Profil</h2><Link className="primary" to="/account" onClick={()=>dialog.current?.close()}>My Profile</Link><p>{user.username} · {roles[user.role]}</p><p>Une nouvelle connexion est nécessaire après rechargement.</p></>:<><h2>Notifications de service</h2><Status ready={false}/><Status/><p>État des dernières sondes. Les erreurs de données sont affichées sur chaque panneau.</p></>}</dialog>
  <main id="content"><Suspense fallback={<div className="skeleton" aria-label="Chargement"/>}><Routes>
  <Route path="/" element={<Dashboard op={op}/>}/><Route path="/analytics" element={<Dashboard analytics op={op}/>}/>
- <Route path="/mitre" element={<Mitre/>}/><Route path="/detections" element={<Detections op={op}/>}/>
+ <Route path="/mitre" element={<Mitre op={op}/>}/><Route path="/detections" element={<Detections op={op}/>}/>
  {['/account','/account/security',...(admin?['/admin','/admin/users','/admin/new','/admin/audit','/admin/retention','/admin/permissions']:[]),...(op?['/reports','/system-health']:[])].map(path=><Route key={path} path={path} element={<Office key={path} user={user}/>}/>)}
  {op&&<>
  <Route path="/detections/:id" element={<Details/>}/>

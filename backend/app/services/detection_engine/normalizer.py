@@ -1,6 +1,7 @@
 
 from datetime import datetime, timezone
 from typing import Any
+import re
 
 
 def normalize_alert(alert: dict[str, Any]) -> dict[str, Any]:
@@ -50,6 +51,12 @@ def normalize_alert(alert: dict[str, Any]) -> dict[str, Any]:
     if event_id:
         event_family = "windows_event"
         event_type = event_id
+    elif (
+        str(rule.get("id")) == "50512"
+        and "postgresql_log" in groups
+    ):
+        event_family = "postgresql"
+        event_type = "50512"
     elif "syscheck" in groups:
         event_family = "fim"
         event_type = (
@@ -92,6 +99,27 @@ def normalize_alert(alert: dict[str, Any]) -> dict[str, Any]:
 
     # Compatibilité avec le moteur de règles existant
     username = target_username or subject_username
+    source_ip = eventdata.get("ipAddress")
+
+    if event_family == "postgresql":
+        full_log = str(source.get("full_log", ""))
+
+        account = re.search(
+            r'authentication failed for user "([^"]+)"',
+            full_log
+        )
+
+        host = re.search(
+            r"^\[[^\]]+\]\s+(\S+):\s+FATAL:",
+            full_log
+        )
+
+        username = account.group(1) if account else None
+        target_username = username
+        source_ip = host.group(1) if host else None
+        event_action = "logon_failure"
+        windows_outcome = "failure"
+
 
     return {
         "event_id": source.get("id") or alert.get("_id"),
@@ -141,7 +169,7 @@ def normalize_alert(alert: dict[str, Any]) -> dict[str, Any]:
             # Processus et réseau
             "process_name": eventdata.get("processName"),
             "process_id": eventdata.get("processId"),
-            "source_ip": eventdata.get("ipAddress"),
+            "source_ip": source_ip,
 
             # Action et résultat
             "event_action": (

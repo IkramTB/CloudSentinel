@@ -40,6 +40,40 @@ async function auth(username:string,password:string,code=200){
 }
 export function officeTests(enter:(p:Page,role:string)=>Promise<void>,key:string){
  mkdirSync(root+'captures',{recursive:true})
+ test('F5 nouveaux comptes : création puis connexion et révocation pour chaque rôle',async({page:p})=>{
+  await enter(p,'admin')
+  p.on('dialog',d=>d.accept())
+  const roles=['observer','analyst','admin']
+  for(const role of roles){
+   await go(p,'/admin/new')
+   await p.locator('[name=username]').fill('Lab-'+role)
+   await p.locator('[name=role]').selectOption(role)
+   for(const id of ['password','confirm'])await p.locator('#'+id).fill(key+role)
+   const created=p.waitForResponse(r=>r.url().endsWith('/api/users')&&r.request().method()==='POST')
+   await p.getByRole('button',{name:'Créer le compte'}).click()
+   expect((await created).status()).toBe(201)
+   await expect(p.getByText(/Compte créé ·/)).toBeVisible()
+  }
+  const leave=async()=>{
+   const end=p.waitForResponse(r=>r.url().endsWith('/auth/logout'))
+   await p.getByRole('button',{name:'Déconnexion'}).click()
+   expect((await end).status()).toBe(204)
+   await expect(p.locator('#login-user')).toBeVisible()
+  }
+  await leave()
+  for(const role of roles){
+   await p.locator('#login-user').fill(role==='observer'?'lab-observer':' Lab-'+role+' ')
+   await p.locator('#login-password').fill(key+role)
+   const me=p.waitForResponse(r=>r.url().endsWith('/auth/me'))
+   await p.getByRole('button',{name:'Se connecter'}).click()
+   expect((await (await me).json()).role).toBe(role)
+   await expect(p.getByRole('heading',{name:'SOC Overview'})).toBeVisible()
+   await p.evaluate(()=>{history.pushState(null,'','/admin/users');dispatchEvent(new PopStateEvent('popstate'))})
+   if(role==='admin')await stable(p)
+   else await expect(p).toHaveURL('http://127.0.0.1:15173/')
+   await leave()
+  }
+ })
  test('F5 administration et restitution sur copie',async({page:p})=>{
   test.setTimeout(240000)
   p.setDefaultTimeout(12000)

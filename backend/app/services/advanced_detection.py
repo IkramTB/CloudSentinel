@@ -5,12 +5,39 @@ import json
 
 from app.services.cloud_store import CloudNotReady, cloud_connection, encode, serialize
 from app.services.collectors.base import utc
+from app.services.advanced_mitre import (
+    MITRE_MAPPING_VERSION, mitre_reference, with_mitre_reference,
+)
 from app.services.detection_engine.anomaly_detector import RobustAnomalyDetector
 from app.services.detection_engine.risk_scorer import RiskScorer
 
 
 WINDOW = timedelta(minutes=5)
 MAX_WINDOW_EVENTS = 1000
+
+KUBE_AUDIT_SOURCE = "kubernetes-audit-import"
+
+KUBE_FAILURE_SIGNATURE = (
+    "CS-K8S-001",
+    "Acces API Kubernetes refuse",
+)
+
+KUBE_REPEAT_SIGNATURE = (
+    "CS-K8S-002",
+    "Refus repetes acces API Kubernetes",
+)
+
+
+AUTH_FAILURE_SIGNATURE = (
+    "CS-CLOUD-ACT-016",
+    "Echec authentification AWS Console",
+)
+
+AUTH_REPEAT_SIGNATURE = (
+    "CS-CLOUD-ACT-017",
+    "Echecs repetes authentification AWS Console",
+)
+
 SIGNATURES = {
     ("s3", "PutBucketPolicy"): ("CS-CLOUD-ACT-001", "Modification de politique S3"),
     ("iam", "AttachRolePolicy"): ("CS-CLOUD-ACT-002", "Attachement de politique à un rôle IAM"),
@@ -48,6 +75,59 @@ CONTEXT_THRESHOLDS = {
 
 def contextual_signature(connection, event, stamp):
     key = (event["service"], event["event_type"])
+
+    aws_failure = key == ("signin", "ConsoleLogin")
+
+    kube_failure = (
+        key == ("kubernetes", "AccessForbidden")
+        and event["source"] == KUBE_AUDIT_SOURCE
+    )
+
+    if (aws_failure or kube_failure) and event["outcome"] == "failure":
+        if not event["principal_id"]:
+            return None, None
+
+        threshold = 5
+
+        rows = connection.execute("""
+            SELECT id FROM cloud_events
+            WHERE scope=? AND principal_id=? AND source=?
+              AND service=? AND event_type=?
+              AND outcome='failure'
+              AND event_at>=?
+              AND (
+                  event_at<?
+                  OR (event_at=? AND id<=?)
+              )
+            ORDER BY event_at DESC, id DESC
+            LIMIT ?
+        """, (
+            event["scope"],
+            event["principal_id"],
+            event["source"],
+            *key,
+            utc(stamp - WINDOW),
+            event["event_at"],
+            event["event_at"],
+            event["id"],
+            threshold,
+        )).fetchall()
+
+        if len(rows) < threshold:
+            return None, None
+
+        repeat_rule = (
+            KUBE_REPEAT_SIGNATURE
+            if kube_failure
+            else AUTH_REPEAT_SIGNATURE
+        )
+
+        return repeat_rule, {
+            "threshold": threshold,
+            "matched_at_least": len(rows),
+            "window_seconds": 300,
+            "event_ids": [row["id"] for row in rows],
+        }
 
     if event["outcome"] != "success":
         return None, None
@@ -118,12 +198,24 @@ def floor_window(value):
 
 
 def signature(event):
-    return SIGNATURES.get((event["service"], event["event_type"])) if event["outcome"] == "success" else None
+    key = (event["service"], event["event_type"])
+
+    if key == ("signin", "ConsoleLogin") and event["outcome"] == "failure":
+        return AUTH_FAILURE_SIGNATURE
+
+    if (
+        key == ("kubernetes", "AccessForbidden")
+        and event["outcome"] == "failure"
+        and event["source"] == KUBE_AUDIT_SOURCE
+    ):
+        return KUBE_FAILURE_SIGNATURE
+
+    return SIGNATURES.get(key) if event["outcome"] == "success" else None
 
 
 def window_rows(connection, scope, principal, start):
     return connection.execute("""
-        SELECT id, service, event_type, outcome, resource_id FROM cloud_events
+        SELECT id, source, service, event_type, outcome, resource_id FROM cloud_events
         WHERE scope=? AND principal_id=? AND event_at>=? AND event_at<?
         ORDER BY event_at, id LIMIT ?
     """, (scope, principal, utc(start), utc(start + WINDOW), MAX_WINDOW_EVENTS + 1)).fetchall()
@@ -289,13 +381,18 @@ def evaluate(event_id):
         contextual, evidence = contextual_signature(
             connection, event, stamp
         )
-        rule = rule or contextual
+        if contextual in (AUTH_REPEAT_SIGNATURE, KUBE_REPEAT_SIGNATURE):
+            rule = contextual
+        else:
+            rule = rule or contextual
         behavior, baseline = anomaly(connection, event, stamp)
         correlation = wazuh_context(connection, event, stamp) if rule else None
         context = asset_context(connection, event)
         score, factors = risk(rule, behavior, correlation, context)
         payload = {
             "formula_version": "2.0-cloud", "signature": rule,
+            "mitre": mitre_reference(rule[0] if rule else None),
+            "mitre_mapping_version": MITRE_MAPPING_VERSION,
             "contextual_evidence": evidence,
             "anomaly": behavior, "correlation": correlation, "context": context, "factors": factors,
             "event": {"source": event["source"], "scope": event["scope"], "event_at": event["event_at"]},
@@ -310,9 +407,9 @@ def evaluate(event_id):
                 evaluated_at=excluded.evaluated_at, risk_score=excluded.risk_score,
                 detected=excluded.detected, payload_json=excluded.payload_json
         """, (event_id, baseline, utc(now()), score, int(score is not None), encode(payload)))
-        return serialize(connection.execute(
+        return with_mitre_reference(serialize(connection.execute(
             "SELECT * FROM cloud_assessments WHERE event_id=?", (event_id,)
-        ).fetchone())
+        ).fetchone()))
 
 
 def list_assessments(limit, offset):
@@ -321,7 +418,7 @@ def list_assessments(limit, offset):
             SELECT * FROM cloud_assessments ORDER BY detected DESC, risk_score DESC, event_id
             LIMIT ? OFFSET ?
         """, (limit, offset))
-        return [serialize(row) for row in rows]
+        return [with_mitre_reference(serialize(row)) for row in rows]
 
 
 def list_baselines(limit, offset):

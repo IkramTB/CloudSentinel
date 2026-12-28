@@ -17,11 +17,11 @@ def create_event(event_type, family, rule_id, action):
     }
 
 
-def test_load_three_enabled_rules():
+def test_load_five_enabled_rules():
     engine = RuleEngine()
 
-    assert len(engine.rules) == 3
-    assert len(engine.get_enabled_rules()) == 3
+    assert len(engine.rules) == 5
+    assert len(engine.get_enabled_rules()) == 5
 
 
 def test_detect_authentication_failures():
